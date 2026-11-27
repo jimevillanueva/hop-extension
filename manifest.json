@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "Hop - Conectividad y Transporte para Alojamientos",
+  "version": "0.2.0",
+  "description": "Descubrí al instante si tu hospedaje está bien ubicado: metro/bus cercano, ruta más barata y directa desde el aeropuerto/terminal, practicidad con valijas y horarios nocturnos.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://*.booking.com/*",
+    "https://*.airbnb.com/*",
+    "https://*.airbnb.com.ar/*",
+    "https://*.airbnb.es/*",
+    "https://*.airbnb.co.uk/*",
+    "https://*.airbnb.fr/*",
+    "https://*.airbnb.it/*",
+    "https://*.airbnb.de/*",
+    "https://*.airbnb.pt/*",
+    "https://*.airbnb.cl/*",
+    "https://*.airbnb.com.mx/*",
+    "https://overpass-api.de/*",
+    "https://overpass.private.coffee/*",
+    "https://overpass.kumi.systems/*",
+    "https://maps.mail.ru/*"
+  ],
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_title": "Hop - Buscador y Comparador"
+  },
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.booking.com/searchresults*",
+        "https://*.airbnb.com/s/*",
+        "https://*.airbnb.com.ar/s/*",
+        "https://*.airbnb.es/s/*",
+        "https://*.airbnb.co.uk/s/*",
+        "https://*.airbnb.fr/s/*",
+        "https://*.airbnb.it/s/*",
+        "https://*.airbnb.de/s/*",
+        "https://*.airbnb.pt/s/*",
+        "https://*.airbnb.cl/s/*",
+        "https://*.airbnb.com.mx/s/*"
+      ],
+      "js": ["src/content/networkSniffer.ts"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.booking.com/hotel/*",
+        "https://*.booking.com/searchresults*",
+        "https://*.airbnb.com/rooms/*",
+        "https://*.airbnb.com/s/*",
+        "https://*.airbnb.com.ar/rooms/*",
+        "https://*.airbnb.com.ar/s/*",
+        "https://*.airbnb.es/rooms/*",
+        "https://*.airbnb.es/s/*",
+        "https://*.airbnb.co.uk/rooms/*",
+        "https://*.airbnb.co.uk/s/*",
+        "https://*.airbnb.fr/rooms/*",
+        "https://*.airbnb.fr/s/*",
+        "https://*.airbnb.it/rooms/*",
+        "https://*.airbnb.it/s/*",
+        "https://*.airbnb.de/rooms/*",
+        "https://*.airbnb.de/s/*",
+        "https://*.airbnb.pt/rooms/*",
+        "https://*.airbnb.pt/s/*",
+        "https://*.airbnb.cl/rooms/*",
+        "https://*.airbnb.cl/s/*",
+        "https://*.airbnb.com.mx/rooms/*",
+        "https://*.airbnb.com.mx/s/*"
+      ],
+      "js": ["src/content/index.tsx"],
+      "run_at": "document_idle"
+    }
+  ]
+}

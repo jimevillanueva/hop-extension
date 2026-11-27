@@ -1,0 +1,1228 @@
+[
+  {
+    "id": "madrid",
+    "name": "Madrid",
+    "country": "España",
+    "currency": "€",
+    "lat": 40.4168,
+    "lng": -3.7038,
+    "terrainNote": "Centro mayormente plano y con buenas veredas; muchas estaciones de metro céntricas tienen ascensor.",
+    "transitPassTip": "Tarjeta Multi recargable (€2,50 el plástico + abono 10 viajes); el suplemento aeropuerto metro es €3 extra.",
+    "hubs": [
+      {
+        "id": "mad-airport",
+        "name": "Aeropuerto Barajas (MAD)",
+        "type": "airport",
+        "lat": 40.4983,
+        "lng": -3.5676,
+        "taxiEstimate": "€33 tarifa fija al centro (dentro de M-30)",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 8 (hasta Nuevos Ministerios) + transbordo",
+            "estimatedCost": "€4,50 - €5,00",
+            "avgMinutes": 35,
+            "transfers": 1,
+            "operatesAfterMidnight": true,
+            "openTime": "06:00",
+            "closeTime": "01:30",
+            "serviceHoursLabel": "06:00 - 01:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Exprés Aeropuerto 24hs a Cibeles/Atocha (€5,00)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Exprés Aeropuerto 203 (24hs a Cibeles)",
+              "estimatedCost": "€5,00",
+              "avgMinutes": 40,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "train",
+            "lineName": "Cercanías C1 / C10 (desde T4 directo a Sol/Atocha/Chamartín)",
+            "estimatedCost": "€2,60",
+            "avgMinutes": 25,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "06:00",
+            "closeTime": "23:30",
+            "serviceHoursLabel": "06:00 - 23:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Exprés Aeropuerto 24hs a Cibeles/Atocha (€5,00)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Exprés Aeropuerto 203 (24hs a Cibeles)",
+              "estimatedCost": "€5,00",
+              "avgMinutes": 40,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "bus",
+            "lineName": "Bus Exprés Aeropuerto 203 (24hs directo a O'Donnell/Cibeles/Atocha)",
+            "estimatedCost": "€5,00",
+            "avgMinutes": 40,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas",
+            "luggageFriendly": true,
+            "luggageNote": "Tiene bodega interior específica para valijas grandes."
+          }
+        ]
+      },
+      {
+        "id": "mad-atocha",
+        "name": "Estación Atocha (Trenes)",
+        "type": "train_station",
+        "lat": 40.4065,
+        "lng": -3.6895,
+        "taxiEstimate": "€10 - €18 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 1 (directo a Sol / Gran Vía)",
+            "estimatedCost": "€1,50 - €2,00",
+            "avgMinutes": 12,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "openTime": "06:00",
+            "closeTime": "01:30",
+            "serviceHoursLabel": "06:00 - 01:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Buses nocturnos N9/N10/N11 desde Cibeles o Atocha",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Nocturno EMT (Búho)",
+              "estimatedCost": "€1,50",
+              "avgMinutes": 20,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "mad-sur",
+        "name": "Estación Sur de Autobuses (Méndez Álvaro)",
+        "type": "bus_terminal",
+        "lat": 40.3955,
+        "lng": -3.6775,
+        "taxiEstimate": "€12 - €20 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 6 + transbordo o Cercanías C5/C10",
+            "estimatedCost": "€1,50 - €2,00",
+            "avgMinutes": 18,
+            "transfers": 1,
+            "operatesAfterMidnight": true,
+            "openTime": "06:00",
+            "closeTime": "01:30",
+            "serviceHoursLabel": "06:00 - 01:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus nocturno N11 / N13 hacia Cibeles",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Nocturno N11 a Cibeles",
+              "estimatedCost": "€1,50",
+              "avgMinutes": 25,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Sol / Gran Vía", "reason": "Conexión directa con casi todas las líneas y terreno plano", "lat": 40.4169, "lng": -3.7035 },
+      { "name": "Nuevos Ministerios / Chamberí", "reason": "Directo al aeropuerto en 15-20 min sin transbordos", "lat": 40.4462, "lng": -3.6921 },
+      { "name": "Atocha / Cortes", "reason": "Ideal si llegás en tren AVE o tomás el Bus Exprés 24hs", "lat": 40.4112, "lng": -3.6933 }
+    ]
+  },
+  {
+    "id": "barcelona",
+    "name": "Barcelona",
+    "country": "España",
+    "currency": "€",
+    "lat": 41.3874,
+    "lng": 2.1686,
+    "terrainNote": "Eixample y Centro son muy planos y con veredas anchas; el Barrio Gótico tiene calles estrechas y adoquines.",
+    "transitPassTip": "La tarjeta T-Casual (10 viajes) sirve en metro, bus y tren R2 al aeropuerto (no en Aerobús ni Metro L9 aeropuerto).",
+    "hubs": [
+      {
+        "id": "bcn-airport",
+        "name": "Aeropuerto El Prat (BCN)",
+        "type": "airport",
+        "lat": 41.2974,
+        "lng": 2.0833,
+        "taxiEstimate": "€35 - €45 al centro (con suplemento aeropuerto y valijas)",
+        "bestModes": [
+          {
+            "mode": "bus",
+            "lineName": "Aerobús A1/A2 (directo a Pl. Espanya / Pl. Catalunya)",
+            "estimatedCost": "€7,25",
+            "avgMinutes": 35,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas",
+            "luggageFriendly": true,
+            "luggageNote": "Espacio amplio para valijas grandes arriba del bus."
+          },
+          {
+            "mode": "train",
+            "lineName": "Rodalies R2 Nord (desde T2 directo a Sants / Passeig de Gràcia)",
+            "estimatedCost": "€4,60 (o €1,20 con T-Casual)",
+            "avgMinutes": 26,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:40",
+            "closeTime": "23:38",
+            "serviceHoursLabel": "05:40 - 23:38",
+            "luggageFriendly": true,
+            "nightAlternative": "Aerobús 24hs o NitBus N17/N18 a Pl. Catalunya (€2,55)",
+            "nightAlternativeDetail": {
+              "lineName": "Aerobús A1/A2 (24hs) o NitBus N17",
+              "estimatedCost": "€7,25",
+              "avgMinutes": 35,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bcn-sants",
+        "name": "Estación Barcelona Sants (Trenes)",
+        "type": "train_station",
+        "lat": 41.379,
+        "lng": 2.14,
+        "taxiEstimate": "€12 - €18 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro L3 (Verde) o L5 (Azul) directo",
+            "estimatedCost": "€2,55",
+            "avgMinutes": 15,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:00",
+            "closeTime": "24:00",
+            "serviceHoursLabel": "05:00 - 00:00 (Vie/Sáb más tarde)",
+            "luggageFriendly": true,
+            "nightAlternative": "NitBus N2 / N14 desde Sants",
+            "nightAlternativeDetail": {
+              "lineName": "NitBus nocturno",
+              "estimatedCost": "€2,55",
+              "avgMinutes": 22,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bcn-nord",
+        "name": "Estació del Nord (Terminal Buses)",
+        "type": "bus_terminal",
+        "lat": 41.3945,
+        "lng": 2.183,
+        "taxiEstimate": "€10 - €15 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro L1 Arc de Triomf (a 2 min a pie)",
+            "estimatedCost": "€2,55",
+            "avgMinutes": 10,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:00",
+            "closeTime": "24:00",
+            "serviceHoursLabel": "05:00 - 00:00",
+            "luggageFriendly": true,
+            "nightAlternative": "NitBus N1 / N11 en Ronda Sant Pere",
+            "nightAlternativeDetail": {
+              "lineName": "NitBus N1 / N11",
+              "estimatedCost": "€2,55",
+              "avgMinutes": 18,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Eixample / Passeig de Gràcia", "reason": "Tren directo al aeropuerto, calles amplias y planas", "lat": 41.3917, "lng": 2.1649 },
+      { "name": "Plaça Catalunya / Universitat", "reason": "Parada del Aerobús 24hs y cruce de múltiples metros", "lat": 41.387, "lng": 2.17 }
+    ]
+  },
+  {
+    "id": "rome",
+    "name": "Roma",
+    "country": "Italia",
+    "currency": "€",
+    "lat": 41.9028,
+    "lng": 12.4964,
+    "terrainNote": "Mucho adoquín (sampietrini) en el centro histórico y Trastevere; las ruedas de valija sufren en veredas angostas.",
+    "transitPassTip": "Podés pagar metro y bus directo con tarjeta contactless (Tap&Go €1,50).",
+    "hubs": [
+      {
+        "id": "fco-airport",
+        "name": "Aeropuerto Fiumicino (FCO)",
+        "type": "airport",
+        "lat": 41.8003,
+        "lng": 12.2389,
+        "taxiEstimate": "€55 tarifa fija dentro de Murallas Aurelianas",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Leonardo Express (directo a Roma Termini)",
+            "estimatedCost": "€14,00",
+            "avgMinutes": 32,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "06:23",
+            "closeTime": "23:23",
+            "serviceHoursLabel": "06:23 - 23:23",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus nocturno SIT / TAM a Termini (€7,00)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno SIT / TAM a Termini",
+              "estimatedCost": "€7,00",
+              "avgMinutes": 50,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "bus",
+            "lineName": "Terravision / SIT Bus (a Termini o Vaticano)",
+            "estimatedCost": "€6,00 - €7,00",
+            "avgMinutes": 55,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "Casi 24hs (frecuencia reducida 01:00-04:00)",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "rom-termini",
+        "name": "Estación Roma Termini (Trenes)",
+        "type": "train_station",
+        "lat": 41.901,
+        "lng": 12.5018,
+        "taxiEstimate": "€12 - €20 por el centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea A o Línea B (directo)",
+            "estimatedCost": "€1,50",
+            "avgMinutes": 12,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:30",
+            "closeTime": "23:30",
+            "serviceHoursLabel": "05:30 - 23:30 (Vie/Sáb hasta 01:30)",
+            "luggageFriendly": false,
+            "luggageNote": "Varias estaciones de metro en Roma tienen escaleras sin ascensor.",
+            "nightAlternative": "Buses nocturnos nMA / nMB desde Piazza dei Cinquecento",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno nMA / nMB",
+              "estimatedCost": "€1,50",
+              "avgMinutes": 20,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rom-tiburtina",
+        "name": "Estación Tiburtina (Trenes / Buses)",
+        "type": "bus_terminal",
+        "lat": 41.9102,
+        "lng": 12.5306,
+        "taxiEstimate": "€15 - €25 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea B (directo a Termini/Colosseo)",
+            "estimatedCost": "€1,50",
+            "avgMinutes": 15,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:30",
+            "closeTime": "23:30",
+            "serviceHoursLabel": "05:30 - 23:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus nocturno nMB desde Tiburtina a Termini",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno nMB",
+              "estimatedCost": "€1,50",
+              "avgMinutes": 22,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Monti / Cavour", "reason": "A 1 parada de Termini, seguro y cómodo con valijas", "lat": 41.8955, "lng": 12.4938 },
+      { "name": "Prati (Metro Ottaviano/Lepanto)", "reason": "Barrio plano, veredas anchas y conectado por Línea A", "lat": 41.9081, "lng": 12.4633 }
+    ]
+  },
+  {
+    "id": "paris",
+    "name": "París",
+    "country": "Francia",
+    "currency": "€",
+    "lat": 48.8566,
+    "lng": 2.3522,
+    "terrainNote": "Atención: la mayoría de las estaciones viejas del Metro de París tienen muchas escaleras y pocos ascensores (el RER y la Línea 14 sí son accesibles).",
+    "transitPassTip": "Los tickets de metro no cubren aeropuerto; el pase Navigo o ticket aeropuerto RER/M14 se compran aparte o en la app Île-de-France Mobilités.",
+    "hubs": [
+      {
+        "id": "cdg-airport",
+        "name": "Aeropuerto Charles de Gaulle (CDG)",
+        "type": "airport",
+        "lat": 49.0097,
+        "lng": 2.5479,
+        "taxiEstimate": "€56 tarifa fija Orilla Derecha / €65 Orilla Izquierda",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "RER B (directo a Gare du Nord / Châtelet / St-Michel)",
+            "estimatedCost": "€11,80",
+            "avgMinutes": 35,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "04:56",
+            "closeTime": "23:50",
+            "serviceHoursLabel": "05:00 - 23:50",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Noctilien N140 / N143 a Gare de l'Est (€4 - €6)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Noctilien N140 / N143 a Gare de l'Est",
+              "estimatedCost": "€5,00",
+              "avgMinutes": 55,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "bus",
+            "lineName": "RoissyBus (directo a Ópera)",
+            "estimatedCost": "€16,60",
+            "avgMinutes": 60,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "06:00",
+            "closeTime": "00:30",
+            "serviceHoursLabel": "06:00 - 00:30",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "ory-airport",
+        "name": "Aeropuerto Orly (ORY)",
+        "type": "airport",
+        "lat": 48.7262,
+        "lng": 2.3652,
+        "taxiEstimate": "€36 Orilla Izquierda / €44 Orilla Derecha",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 14 (automática y con ascensores directo al centro)",
+            "estimatedCost": "€10,30",
+            "avgMinutes": 25,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "openTime": "05:30",
+            "closeTime": "00:45",
+            "serviceHoursLabel": "05:30 - 00:45 (Vie/Sáb hasta 01:45)",
+            "luggageFriendly": true,
+            "luggageNote": "Línea nueva, totalmente accesible con ascensores.",
+            "nightAlternative": "Bus Noctilien N131 / N144 a Gare de Lyon",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Noctilien N131 / N144",
+              "estimatedCost": "€4,00",
+              "avgMinutes": 45,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "par-bercy",
+        "name": "Estación París Bercy / Gare de Lyon",
+        "type": "bus_terminal",
+        "lat": 48.8392,
+        "lng": 2.3826,
+        "taxiEstimate": "€15 - €25 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 14 o Línea 6 (desde Bercy)",
+            "estimatedCost": "€2,15",
+            "avgMinutes": 15,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "openTime": "05:30",
+            "closeTime": "00:45",
+            "serviceHoursLabel": "05:30 - 00:45",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Noctilien N32 / N35",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Noctilien N32 / N35",
+              "estimatedCost": "€2,15",
+              "avgMinutes": 25,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Châtelet / Les Halles", "reason": "Conexión directa con RER B (CDG) y Línea 14 (Orly) con ascensores", "lat": 48.8619, "lng": 2.347 },
+      { "name": "Saint-Michel / Barrio Latino", "reason": "Parada directa del RER B, plano cerca del Sena y muy caminable", "lat": 48.8534, "lng": 2.344 }
+    ]
+  },
+  {
+    "id": "london",
+    "name": "Londres",
+    "country": "Reino Unido",
+    "currency": "£",
+    "lat": 51.5074,
+    "lng": -0.1278,
+    "terrainNote": "Veredas buenas y planas, pero muchas estaciones viejas de Tube (Underground) tienen escaleras largas. La Elizabeth Line sí tiene ascensores en casi todas.",
+    "transitPassTip": "Pagá directo con tarjeta contactless o Apple/Google Pay (tiene tope diario automático; no hace falta comprar Oyster).",
+    "hubs": [
+      {
+        "id": "lhr-airport",
+        "name": "Aeropuerto Heathrow (LHR)",
+        "type": "airport",
+        "lat": 51.47,
+        "lng": -0.4543,
+        "taxiEstimate": "£60 - £95 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Elizabeth Line (directo a Paddington / Tottenham Ct Rd / Farringdon)",
+            "estimatedCost": "£13,30",
+            "avgMinutes": 32,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:15",
+            "closeTime": "23:55",
+            "serviceHoursLabel": "05:15 - 23:55",
+            "luggageFriendly": true,
+            "luggageNote": "Estaciones modernas con ascensores y vagones amplios.",
+            "nightAlternative": "Bus Nocturno N9 hasta Trafalgar Square (£1,75)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Nocturno N9 hasta Trafalgar Square",
+              "estimatedCost": "£1,75",
+              "avgMinutes": 70,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "metro",
+            "lineName": "Piccadilly Line (más económica, directo a South Ken / King's Cross)",
+            "estimatedCost": "£5,60",
+            "avgMinutes": 50,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:10",
+            "closeTime": "23:45",
+            "serviceHoursLabel": "05:10 - 23:45 (Vie/Sáb Night Tube 24hs)",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Nocturno N9 hasta Trafalgar Square (£1,75)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Nocturno N9 hasta Trafalgar Square",
+              "estimatedCost": "£1,75",
+              "avgMinutes": 70,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lgw-airport",
+        "name": "Aeropuerto Gatwick (LGW)",
+        "type": "airport",
+        "lat": 51.1537,
+        "lng": -0.1821,
+        "taxiEstimate": "£80 - £120 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Thameslink (24hs a London Bridge / Blackfriars / St Pancras)",
+            "estimatedCost": "£10,50",
+            "avgMinutes": 35,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas (cada hora de madrugada)",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "lon-victoria",
+        "name": "Victoria Coach / Train Station",
+        "type": "bus_terminal",
+        "lat": 51.4926,
+        "lng": -0.1489,
+        "taxiEstimate": "£12 - £22 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Tube Victoria / Circle / District Line",
+            "estimatedCost": "£2,80",
+            "avgMinutes": 12,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:30",
+            "closeTime": "00:30",
+            "serviceHoursLabel": "05:30 - 00:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Buses nocturnos 24hs desde Victoria (N2, N11, N38)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno TfL desde Victoria",
+              "estimatedCost": "£1,75",
+              "avgMinutes": 20,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Paddington / Bayswater", "reason": "Llegada directa desde Heathrow con Elizabeth Line y ascensores", "lat": 51.5154, "lng": -0.1755 },
+      { "name": "King's Cross / St Pancras", "reason": "Nodo clave para Gatwick 24hs, Heathrow y Eurostar", "lat": 51.5308, "lng": -0.1238 }
+    ]
+  },
+  {
+    "id": "amsterdam",
+    "name": "Ámsterdam",
+    "country": "Países Bajos",
+    "currency": "€",
+    "lat": 52.3676,
+    "lng": 4.9041,
+    "terrainNote": "Ciudad completamente plana, pero ojo con escaleras empinadas en casas históricas (sin ascensor) y ciclovías al cruzar con valijas.",
+    "transitPassTip": "Podés hacer tap in / tap out directo con tu tarjeta bancaria contactless en trenes NS, tranvía y metro.",
+    "hubs": [
+      {
+        "id": "ams-airport",
+        "name": "Aeropuerto Schiphol (AMS)",
+        "type": "airport",
+        "lat": 52.3105,
+        "lng": 4.7683,
+        "taxiEstimate": "€45 - €55 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Tren NS Sprinter / Intercity (directo 24hs a Centraal)",
+            "estimatedCost": "€5,90",
+            "avgMinutes": 17,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas (cada hora entre 01:00 y 05:00)",
+            "luggageFriendly": true
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Estación Centraal / Jordaan Norte", "reason": "A 17 min en tren directo 24hs desde el aeropuerto", "lat": 52.3791, "lng": 4.9003 },
+      { "name": "Zuid / Museumkwartier", "reason": "A 6 min en tren desde Schiphol y calles más tranquilas", "lat": 52.339, "lng": 4.873 }
+    ]
+  },
+  {
+    "id": "lisbon",
+    "name": "Lisboa",
+    "country": "Portugal",
+    "currency": "€",
+    "lat": 38.7223,
+    "lng": -9.1393,
+    "terrainNote": "Colinas muy empinadas y veredas de piedra portuguesa resbaladiza en Alfama, Bairro Alto y Chiado: muy pesado con valijas grandes.",
+    "transitPassTip": "Tarjeta Navegante (€0,50) o pago contactless directo en los molinetes del metro.",
+    "hubs": [
+      {
+        "id": "lis-airport",
+        "name": "Aeropuerto Humberto Delgado (LIS)",
+        "type": "airport",
+        "lat": 38.7742,
+        "lng": -9.1342,
+        "taxiEstimate": "€12 - €18 en Uber/Bolt (muy barato al centro)",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Linha Vermelha (Roja) + transbordo Alameda/Saldanha",
+            "estimatedCost": "€1,80",
+            "avgMinutes": 25,
+            "transfers": 1,
+            "operatesAfterMidnight": true,
+            "openTime": "06:30",
+            "closeTime": "01:00",
+            "serviceHoursLabel": "06:30 - 01:00",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus nocturno 208 (Cais do Sodré) o Bolt/Uber (~€12)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno 208 a Cais do Sodré",
+              "estimatedCost": "€2,10",
+              "avgMinutes": 35,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Baixa / Rossio (zona plana)", "reason": "Evitás las colinas empinadas de Alfama con valijas", "lat": 38.7139, "lng": -9.1394 },
+      { "name": "Saldanha / Marquês de Pombal", "reason": "Acceso directo por metro rojo y avenidas anchas y planas", "lat": 38.7353, "lng": -9.145 }
+    ]
+  },
+  {
+    "id": "athens",
+    "name": "Atenas",
+    "country": "Grecia",
+    "currency": "€",
+    "lat": 37.9838,
+    "lng": 23.7275,
+    "terrainNote": "Centro caminable y bastante plano alrededor de Syntagma/Monastiraki; Plaka alta tiene escalinatas y calles de piedra.",
+    "transitPassTip": "El ticket aeropuerto (€9) cubre un viaje directo en metro Línea 3; el bus X95 cuesta €5,50.",
+    "hubs": [
+      {
+        "id": "ath-airport",
+        "name": "Aeropuerto Eleftherios Venizelos (ATH)",
+        "type": "airport",
+        "lat": 37.9364,
+        "lng": 23.9445,
+        "taxiEstimate": "€40 tarifa fija de día / €55 nocturna (00:00-05:00)",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 3 (Azul) directo a Syntagma / Monastiraki",
+            "estimatedCost": "€9,00",
+            "avgMinutes": 40,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "06:10",
+            "closeTime": "23:30",
+            "serviceHoursLabel": "06:10 - 23:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Express X95 24hs directo a Plaza Syntagma (€5,50)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Express X95 (24hs a Syntagma)",
+              "estimatedCost": "€5,50",
+              "avgMinutes": 60,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "bus",
+            "lineName": "Bus Express X95 (24hs directo a Plaza Syntagma)",
+            "estimatedCost": "€5,50",
+            "avgMinutes": 60,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "ath-piraeus",
+        "name": "Puerto del Pireo (Ferries)",
+        "type": "train_station",
+        "lat": 37.948,
+        "lng": 23.642,
+        "taxiEstimate": "€20 - €30 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea 3 (Azul) o Línea 1 (Verde)",
+            "estimatedCost": "€1,20",
+            "avgMinutes": 20,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:30",
+            "closeTime": "00:15",
+            "serviceHoursLabel": "05:30 - 00:15",
+            "luggageFriendly": true
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Syntagma / Plaka Norte", "reason": "Directo desde aeropuerto (Metro y Bus 24hs) sin transbordos", "lat": 37.9755, "lng": 23.7348 },
+      { "name": "Monastiraki / Psyrri", "reason": "Cruce de Línea 3 (Aeropuerto) y Línea 1 (Pireo)", "lat": 37.9762, "lng": 23.7257 }
+    ]
+  },
+  {
+    "id": "milan",
+    "name": "Milán",
+    "country": "Italia",
+    "currency": "€",
+    "lat": 45.4642,
+    "lng": 9.19,
+    "terrainNote": "Ciudad plana y muy fácil para caminar con valijas, aunque hay adoquines y vías de tranvía en calles históricas.",
+    "transitPassTip": "Metro y tranvía aceptan tarjeta contactless directo en molinetes (€2,20 por 90 min).",
+    "hubs": [
+      {
+        "id": "mxp-airport",
+        "name": "Aeropuerto Malpensa (MXP)",
+        "type": "airport",
+        "lat": 45.6301,
+        "lng": 8.7255,
+        "taxiEstimate": "€110 tarifa fija al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Malpensa Express (directo a Centrale o Cadorna)",
+            "estimatedCost": "€13,00",
+            "avgMinutes": 50,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:25",
+            "closeTime": "23:25",
+            "serviceHoursLabel": "05:25 - 23:25",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Terravision / Malpensa Shuttle a Centrale (€10,00)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus Malpensa Shuttle a Milano Centrale",
+              "estimatedCost": "€10,00",
+              "avgMinutes": 55,
+              "mode": "bus"
+            }
+          },
+          {
+            "mode": "bus",
+            "lineName": "Malpensa Shuttle / Terravision a Centrale",
+            "estimatedCost": "€10,00",
+            "avgMinutes": 55,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "04:00 - 01:00",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "lin-airport",
+        "name": "Aeropuerto Linate (LIN)",
+        "type": "airport",
+        "lat": 45.4451,
+        "lng": 9.2767,
+        "taxiEstimate": "€25 - €35 al centro",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Metro Línea M4 (Azul) directo a San Babila",
+            "estimatedCost": "€2,20",
+            "avgMinutes": 15,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:40",
+            "closeTime": "00:30",
+            "serviceHoursLabel": "05:40 - 00:30",
+            "luggageFriendly": true,
+            "luggageNote": "Línea moderna con ascensores desde la terminal."
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Milano Centrale / Porta Nuova", "reason": "Llegada directa de trenes y buses desde Malpensa/Bérgamo", "lat": 45.485, "lng": 9.204 },
+      { "name": "San Babila / Duomo", "reason": "Directo en 15 min desde Linate por Línea M4", "lat": 45.4666, "lng": 9.1975 }
+    ]
+  },
+  {
+    "id": "berlin",
+    "name": "Berlín",
+    "country": "Alemania",
+    "currency": "€",
+    "lat": 52.52,
+    "lng": 13.405,
+    "terrainNote": "Muy plano, veredas anchas y casi todas las estaciones de S-Bahn/U-Bahn tienen ascensor.",
+    "transitPassTip": "El aeropuerto BER queda en zona C: necesitás ticket ABC (€4,40) y validarlo en la máquina antes de subir.",
+    "hubs": [
+      {
+        "id": "ber-airport",
+        "name": "Aeropuerto Brandeburgo (BER)",
+        "type": "airport",
+        "lat": 52.3667,
+        "lng": 13.5033,
+        "taxiEstimate": "€50 - €65 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "FEX / RE8 / S9 (directo a Alexanderplatz / Hauptbahnhof)",
+            "estimatedCost": "€4,40 (Ticket ABC)",
+            "avgMinutes": 30,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24hs (S9/RE8 o bus nocturno N7)",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "ber-zob",
+        "name": "Berlín ZOB (Terminal Buses) / Hauptbahnhof",
+        "type": "bus_terminal",
+        "lat": 52.5251,
+        "lng": 13.3694,
+        "taxiEstimate": "€12 - €20 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "S-Bahn S3/S5/S7/S9 o U-Bahn U5",
+            "estimatedCost": "€3,50 (Ticket AB)",
+            "avgMinutes": 10,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "04:30 - 01:00 (24hs vie-dom y buses N)",
+            "luggageFriendly": true
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Alexanderplatz / Mitte", "reason": "Parada directa del tren FEX del aeropuerto y S-Bahn", "lat": 52.5219, "lng": 13.4132 },
+      { "name": "Charlottenburg (Zoologischer Garten)", "reason": "Tren directo desde BER y zona muy cómoda", "lat": 52.507, "lng": 13.332 }
+    ]
+  },
+  {
+    "id": "vienna",
+    "name": "Viena",
+    "country": "Austria",
+    "currency": "€",
+    "lat": 48.2082,
+    "lng": 16.3738,
+    "terrainNote": "Muy plano, veredas amplias y red de metro/tranvías súper accesible con ascensores.",
+    "transitPassTip": "El S7 (€4,50) es igual de rápido casi que el CAT (€14,90) pero cuesta menos de un tercio.",
+    "hubs": [
+      {
+        "id": "vie-airport",
+        "name": "Aeropuerto Viena-Schwechat (VIE)",
+        "type": "airport",
+        "lat": 48.1103,
+        "lng": 16.5697,
+        "taxiEstimate": "€40 - €48 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "S-Bahn S7 o Railjet (directo a Wien Mitte / Hauptbahnhof)",
+            "estimatedCost": "€4,50",
+            "avgMinutes": 25,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "04:50",
+            "closeTime": "00:15",
+            "serviceHoursLabel": "04:50 - 00:15",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus Vienna Airport Lines (VAL) 24hs a Morzinplatz (€10,50)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus VAL 2 (24hs a Schwedenplatz/Morzinplatz)",
+              "estimatedCost": "€10,50",
+              "avgMinutes": 25,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Wien Mitte / Landstraße", "reason": "Tren S7 barato desde el aeropuerto y cruce de U3/U4", "lat": 48.2063, "lng": 16.3847 },
+      { "name": "Stephansplatz / Innere Stadt", "reason": "Centro histórico totalmente plano y conectado", "lat": 48.2085, "lng": 16.3731 }
+    ]
+  },
+  {
+    "id": "prague",
+    "name": "Praga",
+    "country": "República Checa",
+    "currency": "CZK / €",
+    "lat": 50.0755,
+    "lng": 14.4378,
+    "terrainNote": "El Casco Antiguo (Staré Město) y Malá Strana tienen muchos adoquines irregulares que complican arrastrar valijas.",
+    "transitPassTip": "Comprá el ticket de 30 min (30 CZK) o 90 min (40 CZK) en las máquinas amarillas del aeropuerto (acepta tarjeta).",
+    "hubs": [
+      {
+        "id": "prg-airport",
+        "name": "Aeropuerto Václav Havel (PRG)",
+        "type": "airport",
+        "lat": 50.1008,
+        "lng": 14.26,
+        "taxiEstimate": "€28 - €35 (Uber Airport o Bolt)",
+        "bestModes": [
+          {
+            "mode": "bus",
+            "lineName": "Trolebús 59 + Metro Línea A (transbordo en Nádraží Veleslavín)",
+            "estimatedCost": "40 CZK (~€1,60)",
+            "avgMinutes": 35,
+            "transfers": 1,
+            "operatesAfterMidnight": false,
+            "openTime": "04:45",
+            "closeTime": "23:40",
+            "serviceHoursLabel": "04:45 - 23:40",
+            "luggageFriendly": true,
+            "nightAlternative": "Bus nocturno 910 hasta I.P. Pavlova (~€1,60)",
+            "nightAlternativeDetail": {
+              "lineName": "Bus nocturno 910 a I.P. Pavlova",
+              "estimatedCost": "40 CZK (~€1,60)",
+              "avgMinutes": 45,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Můstek / Plaza Wenceslao (Nové Město)", "reason": "Directo por Línea A del metro y menos adoquines que Old Town", "lat": 50.0835, "lng": 14.4241 },
+      { "name": "Staroměstská", "reason": "Pegado al casco antiguo sobre la Línea A", "lat": 50.0883, "lng": 14.4176 }
+    ]
+  },
+  {
+    "id": "buenos-aires",
+    "name": "Buenos Aires",
+    "country": "Argentina",
+    "currency": "ARS / USD",
+    "lat": -34.6037,
+    "lng": -58.3816,
+    "terrainNote": "Mayormente plano, aunque algunas veredas tienen baldosas rotas. Con valija conviene Subte o Cabify/Uber.",
+    "transitPassTip": "Necesitás tarjeta SUBE (o pago NFC/contactless en Subte y colectivos habilitados).",
+    "hubs": [
+      {
+        "id": "bue-aep",
+        "name": "Aeroparque Jorge Newbery (AEP)",
+        "type": "airport",
+        "lat": -34.5592,
+        "lng": -58.4156,
+        "taxiEstimate": "USD 8 - 15 en Uber/Cabify al centro/Palermo",
+        "bestModes": [
+          {
+            "mode": "bus",
+            "lineName": "Colectivo 33 / 45 / 160 o Tienda León a Madero",
+            "estimatedCost": "ARS 500 - 11.000",
+            "avgMinutes": 35,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "Colectivos 24hs (frecuencia menor de noche)",
+            "luggageFriendly": false,
+            "luggageNote": "Colectivos urbanos incómodos con valija grande; Tienda León o Cabify es mucho más práctico."
+          }
+        ]
+      },
+      {
+        "id": "bue-eze",
+        "name": "Aeropuerto Ezeiza (EZE)",
+        "type": "airport",
+        "lat": -34.8222,
+        "lng": -58.5358,
+        "taxiEstimate": "USD 25 - 35 en Uber/Cabify al centro",
+        "bestModes": [
+          {
+            "mode": "bus",
+            "lineName": "Bus Tienda León (directo a Puerto Madero / Obelisco)",
+            "estimatedCost": "~USD 12 - 15",
+            "avgMinutes": 55,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas según vuelos",
+            "luggageFriendly": true
+          },
+          {
+            "mode": "bus",
+            "lineName": "Colectivo 8 Exprés (a Plaza de Mayo)",
+            "estimatedCost": "< USD 1 (con SUBE)",
+            "avgMinutes": 75,
+            "transfers": 0,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24hs (servicio común de madrugada)",
+            "luggageFriendly": false,
+            "luggageNote": "Muy barato, pero largo e incómodo si llevás valija grande."
+          }
+        ]
+      },
+      {
+        "id": "bue-retiro",
+        "name": "Terminal de Ómnibus Retiro",
+        "type": "bus_terminal",
+        "lat": -34.5877,
+        "lng": -58.3746,
+        "taxiEstimate": "USD 4 - 8 en Uber/Cabify al centro/Palermo",
+        "bestModes": [
+          {
+            "mode": "metro",
+            "lineName": "Subte Línea C o E (estación Retiro)",
+            "estimatedCost": "< USD 1",
+            "avgMinutes": 15,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:30",
+            "closeTime": "23:25",
+            "serviceHoursLabel": "05:30 - 23:25 (Dom desde 08:00)",
+            "luggageFriendly": true,
+            "nightAlternative": "Colectivos 24hs en Av. Ramos Mejía o Uber/Cabify",
+            "nightAlternativeDetail": {
+              "lineName": "Colectivos 24hs en Retiro (70, 92, 132)",
+              "estimatedCost": "< USD 1",
+              "avgMinutes": 25,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Palermo / Plaza Italia", "reason": "Línea D del Subte, seguro y cerca de Aeroparque", "lat": -34.5818, "lng": -58.421 },
+      { "name": "Recoleta / Callao", "reason": "Muy conectado por Subte D/H y buses, plano y caminable", "lat": -34.5934, "lng": -58.3935 }
+    ]
+  },
+  {
+    "id": "new-york",
+    "name": "Nueva York",
+    "country": "Estados Unidos",
+    "currency": "USD",
+    "lat": 40.7128,
+    "lng": -74.006,
+    "terrainNote": "Manhattan es plano pero muchas bocas de Subway no tienen ascensor (solo escaleras estrechas).",
+    "transitPassTip": "El Subway funciona 24 horas y aceptan OMNY (contactless directo con tarjeta/celular, $2,90).",
+    "hubs": [
+      {
+        "id": "nyc-jfk",
+        "name": "Aeropuerto JFK",
+        "type": "airport",
+        "lat": 40.6413,
+        "lng": -73.7781,
+        "taxiEstimate": "$70 tarifa fija a Manhattan (+ peajes/propina)",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "AirTrain JFK + LIRR (a Penn Station / Grand Central)",
+            "estimatedCost": "$13,50 - $15,50",
+            "avgMinutes": 40,
+            "transfers": 1,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas",
+            "luggageFriendly": true,
+            "luggageNote": "LIRR y AirTrain tienen ascensores y espacio para valijas."
+          },
+          {
+            "mode": "metro",
+            "lineName": "AirTrain JFK + Subway A / E (a Manhattan)",
+            "estimatedCost": "$11,40 ($8,50 + $2,90)",
+            "avgMinutes": 60,
+            "transfers": 1,
+            "operatesAfterMidnight": true,
+            "serviceHoursLabel": "24 horas",
+            "luggageFriendly": true
+          }
+        ]
+      },
+      {
+        "id": "nyc-ewr",
+        "name": "Aeropuerto Newark (EWR)",
+        "type": "airport",
+        "lat": 40.6895,
+        "lng": -74.1745,
+        "taxiEstimate": "$75 - $95 a Manhattan",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "AirTrain + NJ Transit (directo a NY Penn Station)",
+            "estimatedCost": "$16,75",
+            "avgMinutes": 35,
+            "transfers": 1,
+            "operatesAfterMidnight": false,
+            "openTime": "05:00",
+            "closeTime": "01:30",
+            "serviceHoursLabel": "05:00 - 01:30",
+            "luggageFriendly": true,
+            "nightAlternative": "Newark Airport Express Bus a Port Authority ($23)",
+            "nightAlternativeDetail": {
+              "lineName": "Newark Airport Express Bus",
+              "estimatedCost": "$23,00",
+              "avgMinutes": 55,
+              "mode": "bus"
+            }
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Midtown West / Penn Station", "reason": "Llegada directa de LIRR/NJ Transit y Subway A/C/E", "lat": 40.7506, "lng": -73.9935 },
+      { "name": "Midtown East / Grand Central", "reason": "Acceso directo por LIRR desde JFK y metro 4/5/6/7", "lat": 40.7527, "lng": -73.9772 }
+    ]
+  },
+  {
+    "id": "tokyo",
+    "name": "Tokio",
+    "country": "Japón",
+    "currency": "¥",
+    "lat": 35.6762,
+    "lng": 139.6503,
+    "terrainNote": "Veredas impecables y ascensores en casi todas las estaciones, pero las estaciones grandes (Shinjuku/Tokyo) tienen caminatas largas adentro.",
+    "transitPassTip": "Cargá tarjeta Suica o Pasmo en Apple Wallet o física en el aeropuerto; la mayoría de los trenes cierran cerca de medianoche.",
+    "hubs": [
+      {
+        "id": "tyo-hnd",
+        "name": "Aeropuerto Haneda (HND)",
+        "type": "airport",
+        "lat": 35.5494,
+        "lng": 139.7798,
+        "taxiEstimate": "¥7.500 - ¥11.000 al centro",
+        "bestModes": [
+          {
+            "mode": "train",
+            "lineName": "Tokyo Monorail (a Hamamatsucho) o Keikyu Line (a Shinagawa/Asakusa)",
+            "estimatedCost": "¥330 - ¥520",
+            "avgMinutes": 25,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "05:15",
+            "closeTime": "23:55",
+            "serviceHoursLabel": "05:15 - 23:55",
+            "luggageFriendly": true,
+            "nightAlternative": "Airport Limousine Bus nocturno (salidas limitadas) o Taxi",
+            "nightAlternativeDetail": {
+              "lineName": "Airport Limousine Bus (horarios nocturnos limitados)",
+              "estimatedCost": "¥1.300 - ¥2.600",
+              "avgMinutes": 45,
+              "mode": "bus"
+            }
+          }
+        ]
+      },
+      {
+        "id": "tyo-nrt",
+        "name": "Aeropuerto Narita (NRT)",
+        "type": "airport",
+        "lat": 35.772,
+        "lng": 140.3929,
+        "taxiEstimate": "¥25.000+ (muy lejos en taxi)",
+        "bestModes": [
+          {
+            "mode": "bus",
+            "lineName": "LCB Bus (Airport Bus TYO-NRT barato a Tokyo Station)",
+            "estimatedCost": "¥1.500",
+            "avgMinutes": 65,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "06:30",
+            "closeTime": "23:15",
+            "serviceHoursLabel": "06:30 - 23:15",
+            "luggageFriendly": true
+          },
+          {
+            "mode": "train",
+            "lineName": "Keisei Skyliner (a Ueno) o Narita Express (a Tokyo/Shinjuku)",
+            "estimatedCost": "¥2.580 - ¥3.070",
+            "avgMinutes": 45,
+            "transfers": 0,
+            "operatesAfterMidnight": false,
+            "openTime": "07:00",
+            "closeTime": "22:30",
+            "serviceHoursLabel": "07:00 - 22:30",
+            "luggageFriendly": true
+          }
+        ]
+      }
+    ],
+    "recommendedZones": [
+      { "name": "Ueno / Okachimachi", "reason": "Directo desde Narita en Skyliner y súper conectado por JR Yamanote", "lat": 35.7141, "lng": 139.7774 },
+      { "name": "Hamamatsucho / Shimbashi", "reason": "Llegada directa del Monorail desde Haneda y línea Yamanote", "lat": 35.6556, "lng": 139.7567 }
+    ]
+  }
+]

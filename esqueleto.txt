@@ -1,0 +1,23 @@
+hop-extension/
+├── public/
+│   └── icons/                  # Íconos 16x16, 48x48, 128x128 (podés usar cualquiera para probar)
+├── src/
+│   ├── data/
+│   │   └── cities.json         # Base estática de aeropuertos, estaciones y reglas nocturnas
+│   ├── lib/
+│   │   ├── affiliate.ts        # Generador de links con parámetro de afiliado desacoplado
+│   │   ├── scraper.ts          # Extrae lat, lng, nombre y precio del DOM de Booking/Airbnb
+│   │   └── transitEngine.ts    # Calcula ruta recomendada (tren/metro/bus) y prueba de valija
+│   ├── content/
+│   │   ├── index.tsx           # Inyecta la tarjetita usando Shadow DOM en la página del hotel
+│   │   └── FloatingCard.tsx    # UI de la tarjetita (4 indicadores + botón guardar/comparar)
+│   ├── popup/
+│   │   ├── index.html          # HTML del popup (ícono de la barra de Chrome)
+│   │   ├── main.tsx            # Entry point del popup
+│   │   └── PopupApp.tsx        # Buscador inicial por ciudad/llegada + tabla comparativa guardados
+│   └── types/
+│       └── index.ts            # Interfaces TypeScript
+├── manifest.json               # Configuración Manifest V3
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
