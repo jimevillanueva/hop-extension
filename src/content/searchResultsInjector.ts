@@ -19,9 +19,16 @@ interface OsmStation {
 
 const stationPool = new Map<string, OsmStation>();
 const fetchedCells = new Set<string>();
+/** Celdas cuya consulta a Overpass falló: no se reintentan hasta que pase el cooldown o el usuario toque "reintentar". */
+const failedCells = new Map<string, number>();
+const FAILED_CELL_COOLDOWN_MS = 60_000;
+/** Bloques JSON de la página ya procesados (evita re-parsear megas de JSON en cada mutación del DOM). */
+const parsedScripts = new WeakSet<Element>();
+let lastRegexScanLength = -1;
 const discoveredByName = new Map<string, { lat: number; lng: number }>();
 const discoveredById = new Map<string, { lat: number; lng: number }>();
 let isRunning = false;
+let rerunRequested = false;
 
 export function ingestLiveDiscoveredCoords(
   items?: Array<{ id?: string; name?: string; lat: number; lng: number }>
@@ -98,8 +105,8 @@ function extractListingCoords(): {
   byId: Map<string, { lat: number; lng: number }>;
 } {
   ingestLiveDiscoveredCoords();
-  const byName = new Map<string, { lat: number; lng: number }>(discoveredByName);
-  const byId = new Map<string, { lat: number; lng: number }>(discoveredById);
+  const byName = discoveredByName;
+  const byId = discoveredById;
 
   function walk(node: unknown, depth = 0, parentId?: string, parentName?: string) {
     if (!node || typeof node !== 'object' || depth > 20) return;
@@ -145,6 +152,8 @@ function extractListingCoords(): {
     'script[type="application/json"], script[id^="data-deferred-state"], script[id^="data-state"]'
   );
   for (const script of jsonScripts) {
+    if (parsedScripts.has(script)) continue;
+    parsedScripts.add(script);
     try {
       walk(JSON.parse(script.textContent || '{}'));
     } catch {
@@ -154,6 +163,8 @@ function extractListingCoords(): {
 
   if (byName.size === 0 && byId.size === 0) {
     const html = document.documentElement.innerHTML;
+    if (html.length === lastRegexScanLength) return { byName, byId };
+    lastRegexScanLength = html.length;
     const bookingRegex = /"(?:id|hotel_id|b_id)":\s*"?(\d{5,10})"?[\s\S]{0,900}?"latitude":\s*([-\d.]+)\s*,\s*"longitude":\s*([-\d.]+)/g;
     let m: RegExpExecArray | null;
     while ((m = bookingRegex.exec(html)) !== null) {
@@ -259,8 +270,14 @@ function addStationsToPool(list: OsmStation[]) {
   }
 }
 
+function isCellCoolingDown(key: string): boolean {
+  const failedAt = failedCells.get(key);
+  return failedAt !== undefined && Date.now() - failedAt < FAILED_CELL_COOLDOWN_MS;
+}
+
 async function fetchCellStations(cell: ReturnType<typeof cellKeyForCoord>): Promise<boolean> {
   if (fetchedCells.has(cell.key)) return true;
+  if (isCellCoolingDown(cell.key)) return false;
 
   const stored = await new Promise<OsmStation[] | null>((resolve) => {
     chrome.storage.local.get([cell.key], (res) => resolve((res[cell.key] as OsmStation[] | undefined) || null));
@@ -298,16 +315,19 @@ async function fetchCellStations(cell: ReturnType<typeof cellKeyForCoord>): Prom
     const parsed = parseOsmStations(res.elements);
     addStationsToPool(parsed);
     fetchedCells.add(cell.key);
+    failedCells.delete(cell.key);
     if (parsed.length > 0) {
       chrome.storage.local.set({ [cell.key]: parsed });
     }
     return true;
   }
+  failedCells.set(cell.key, Date.now());
   return false;
 }
 
 async function fetchStationsInArea(
-  coordsList: { lat: number; lng: number }[]
+  coordsList: { lat: number; lng: number }[],
+  onCellReady?: () => void
 ): Promise<AreaStationsResult> {
   const medLat = median(coordsList.map((c) => c.lat));
   const medLng = median(coordsList.map((c) => c.lng));
@@ -320,18 +340,26 @@ async function fetchStationsInArea(
     if (!cells.has(cell.key)) cells.set(cell.key, cell);
   }
 
-  const batch = Array.from(cells.values()).slice(0, 3);
-  const results = await Promise.all(batch.map((cell) => fetchCellStations(cell)));
-  const anySuccess = results.some(Boolean);
+  // Solo consultar celdas pendientes (ni ya resueltas ni en cooldown por fallo), de a 3 por tanda
+  const allCells = Array.from(cells.values());
+  const pending = allCells.filter((cell) => !fetchedCells.has(cell.key) && !isCellCoolingDown(cell.key));
+  const batch = pending.slice(0, 3);
+  const results = await Promise.all(
+    batch.map(async (cell) => {
+      const ok = await fetchCellStations(cell);
+      if (ok) onCellReady?.();
+      return ok;
+    })
+  );
 
-  if (cells.size > 3 && anySuccess) {
+  if (pending.length > batch.length && results.some(Boolean)) {
     window.setTimeout(() => {
       injectSearchResultsBadges();
     }, 150);
   }
 
   return {
-    ok: anySuccess || stationPool.size > 0,
+    ok: allCells.some((cell) => fetchedCells.has(cell.key)),
     stations: Array.from(stationPool.values()),
   };
 }
@@ -350,8 +378,13 @@ export function clearSearchBadges() {
 }
 
 export async function injectSearchResultsBadges() {
-  if (isRunning) return;
+  if (isRunning) {
+    // No descartar el pedido: la página pudo haber cambiado las tarjetas mientras corríamos.
+    rerunRequested = true;
+    return;
+  }
   isRunning = true;
+  const loadingPills: Element[] = [];
 
   try {
     const isAirbnb = window.location.hostname.includes('airbnb.');
@@ -469,9 +502,254 @@ export async function injectSearchResultsBadges() {
           card.querySelector('[data-testid="title"]')?.parentElement ||
           card;
 
+    const prefs = await loadTripPreferences();
+
+    const appendRetryBadge = (card: Element) => {
+      const retryBadge = document.createElement('button');
+      retryBadge.className = 'hop-result-badge';
+      retryBadge.textContent = '↻ Hop: reintentar mapa de paradas';
+      retryBadge.style.cssText = `
+        display: inline-flex;
+        align-items: center;
+        margin-top: 6px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      `;
+      retryBadge.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        failedCells.clear();
+        clearSearchBadges();
+        injectSearchResultsBadges();
+      };
+      getAddressContainer(card)?.appendChild(retryBadge);
+    };
+
+    // Pinta el badge final de todas las tarjetas cuya zona ya tiene paradas cargadas.
+    // Se llama varias veces: al inicio (caché en memoria) y cada vez que llega una zona nueva,
+    // así ninguna tarjeta espera a que termine la consulta más lenta.
+    const paintReadyCards = () => {
+      const stations = Array.from(stationPool.values());
+      for (const { card, lat, lng } of cardCoords) {
+        if (!card.isConnected) continue;
+        if (card.querySelector('.hop-result-badge:not(.hop-loading-badge)')) continue;
+        const cardCell = cellKeyForCoord(lat, lng);
+        if (!fetchedCells.has(cardCell.key)) {
+          // Falló la consulta de esta zona: ofrecer reintento. Si está pendiente, llega en la próxima tanda.
+          if (failedCells.has(cardCell.key)) {
+            card.querySelector('.hop-loading-badge')?.remove();
+            appendRetryBadge(card);
+          }
+          continue;
+        }
+        card.querySelector('.hop-loading-badge')?.remove();
+
+        let bestRail: OsmStation | null = null;
+        let railDist = Infinity;
+        let bestBus: OsmStation | null = null;
+        let busDist = Infinity;
+        const stops500 = new Set<string>();
+        const rail800 = new Set<string>();
+
+        for (const st of stations) {
+          const d = haversineMeters(lat, lng, st.lat, st.lon);
+          const norm = st.name.toLowerCase().trim();
+          if (d <= 500) stops500.add(`${st.kind}:${norm}`);
+          if (st.kind !== 'bus' && d <= 800) rail800.add(norm);
+
+          if (st.kind === 'bus') {
+            if (d < busDist) {
+              busDist = d;
+              bestBus = st;
+            }
+          } else if (d < railDist) {
+            railDist = d;
+            bestRail = st;
+          }
+        }
+
+        const nearbyStats: NearbyStats = {
+          stopsWithin500m: stops500.size,
+          railStopsWithin800m: rail800.size,
+        };
+
+        const matchedCity = detectCityByCoords(lat, lng);
+        const primaryHub = resolveHubForCity(matchedCity, prefs.hubId);
+
+        const badgeInfo = describeSearchBadge({
+          railMeters: bestRail && railDist <= 1200 ? railDist : null,
+          busMeters: bestBus && busDist <= 600 ? busDist : null,
+          railName: bestRail?.name,
+          busName: bestBus?.name,
+          railKind: bestRail && bestRail.kind !== 'bus' ? bestRail.kind : 'metro',
+          hub: primaryHub,
+          city: matchedCity,
+          arrivalMinutes: prefs.arrivalMinutes,
+          departureMinutes: prefs.departureMinutes,
+          withLuggage: prefs.withLuggage,
+          nearbyStats,
+        });
+
+        const badge = document.createElement('div');
+        badge.className = 'hop-result-badge';
+        badge.title = badgeInfo.subtext
+          ? `${badgeInfo.text} · ${badgeInfo.subtext}`
+          : badgeInfo.text;
+        badge.style.cssText = `
+          display: inline-flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+          margin-top: 6px;
+          padding: 5px 9px;
+          border-radius: 8px;
+          border: 1px solid ${badgeInfo.border};
+          font-size: 11px;
+          font-weight: 600;
+          font-family: system-ui, -apple-system, sans-serif;
+          background: ${badgeInfo.bg};
+          color: ${badgeInfo.color};
+          max-width: 100%;
+        `;
+
+        const dot = document.createElement('span');
+        dot.style.cssText = `
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: ${badgeInfo.dot};
+          flex-shrink: 0;
+        `;
+        badge.appendChild(dot);
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = badgeInfo.text;
+        badge.appendChild(textSpan);
+
+        const luggagePill = document.createElement('span');
+        luggagePill.textContent = badgeInfo.luggageIcon;
+        luggagePill.style.cssText = `
+          font-size: 10px;
+          padding: 1px 5px;
+          border-radius: 4px;
+          background: rgba(255,255,255,0.75);
+        `;
+        badge.appendChild(luggagePill);
+
+        if (badgeInfo.subtext) {
+          const subSpan = document.createElement('span');
+          subSpan.textContent = `· ${badgeInfo.subtext}`;
+          subSpan.style.cssText = 'font-weight: 500; opacity: 0.9;';
+          badge.appendChild(subSpan);
+        }
+
+        const saveBtn = document.createElement('button');
+        saveBtn.textContent = '+ Guardar';
+        saveBtn.style.cssText = `
+          border: none;
+          background: #0f172a;
+          color: #fff;
+          border-radius: 5px;
+          padding: 2px 7px;
+          font-size: 10px;
+          font-weight: 600;
+          cursor: pointer;
+          margin-left: 2px;
+        `;
+
+        saveBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const rawTitle =
+            card.querySelector('[data-testid="title"], [data-testid="listing-card-title"]')?.textContent || '';
+          const title = cleanTitleText(rawTitle) || (isAirbnb ? 'Alojamiento Airbnb' : 'Alojamiento Booking');
+          const link =
+            (card.querySelector('a[href*="/hotel/"], a[href*="/rooms/"]') as HTMLAnchorElement)?.href ||
+            window.location.href;
+          const priceText =
+            card.querySelector('[data-testid="price-and-discounted-price"]')?.textContent?.trim() || 'Consultar';
+
+          const analysis = composeAnalysis({
+            rail:
+              bestRail && railDist <= 1200
+                ? {
+                    kind: bestRail.kind === 'bus' ? 'metro' : bestRail.kind,
+                    name: bestRail.name,
+                    distanceMeters: Math.round(railDist),
+                    walkMinutes: walkMinutesFromMeters(railDist),
+                    hasElevator: bestRail.hasElevator,
+                  }
+                : null,
+            bus:
+              bestBus && busDist <= 600
+                ? {
+                    kind: 'bus',
+                    name: bestBus.name,
+                    distanceMeters: Math.round(busDist),
+                    walkMinutes: walkMinutesFromMeters(busDist),
+                    hasElevator: false,
+                  }
+                : null,
+            hub: primaryHub,
+            city: matchedCity,
+            stayLat: lat,
+            stayLng: lng,
+            arrivalMinutes: prefs.arrivalMinutes,
+            departureMinutes: prefs.departureMinutes,
+            withLuggage: prefs.withLuggage,
+            nearbyStats,
+          });
+
+          const platform = isAirbnb ? 'airbnb' : 'booking';
+          const newItem = {
+            id: `${platform}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            url: link.split('?')[0],
+            platform,
+            name: title,
+            lat,
+            lng,
+            priceText,
+            cityId: matchedCity?.id || 'custom-city',
+            hubId: primaryHub?.id || 'default',
+            hubName: primaryHub?.name,
+            arrivalMinutes: prefs.arrivalMinutes,
+            departureMinutes: prefs.departureMinutes,
+            withLuggage: prefs.withLuggage,
+            savedAt: Date.now(),
+            analysis,
+          };
+
+          chrome.storage.local.get(['savedStays'], (res) => {
+            const current = (res.savedStays as { url: string }[] | undefined) || [];
+            if (!current.some((s) => s.url === newItem.url)) {
+              chrome.storage.local.set({ savedStays: [...current, newItem] }, () => {
+                saveBtn.textContent = '✓ Guardado';
+                saveBtn.style.background = '#16a34a';
+              });
+            } else {
+              saveBtn.textContent = '✓ Ya estaba';
+            }
+          });
+        };
+
+        badge.appendChild(saveBtn);
+
+        getAddressContainer(card)?.appendChild(badge);
+      }
+    };
+
+    paintReadyCards();
+
     // Mostrar feedback instantáneo mientras se consultan las paradas
     for (const { card } of cardCoords) {
-      if (card.querySelector('.hop-result-badge')) continue;
+      if (!card.isConnected || card.querySelector('.hop-result-badge')) continue;
       const loadingPill = document.createElement('div');
       loadingPill.className = 'hop-result-badge hop-loading-badge';
       loadingPill.textContent = '🚇 Hop: buscando paradas...';
@@ -489,249 +767,32 @@ export async function injectSearchResultsBadges() {
         font-family: system-ui, -apple-system, sans-serif;
       `;
       getAddressContainer(card)?.appendChild(loadingPill);
+      loadingPills.push(loadingPill);
     }
 
-    const [{ ok: overpassOk, stations }, prefs] = await Promise.all([
-      fetchStationsInArea(cardCoords.map((c) => ({ lat: c.lat, lng: c.lng }))),
-      loadTripPreferences(),
-    ]);
+    const { ok: overpassOk } = await fetchStationsInArea(
+      cardCoords.map((c) => ({ lat: c.lat, lng: c.lng })),
+      paintReadyCards
+    );
 
-    // Limpiar placeholders de carga antes de pintar el resultado final
-    for (const { card } of cardCoords) {
-      card.querySelector('.hop-loading-badge')?.remove();
-    }
+    for (const pill of loadingPills.splice(0)) pill.remove();
 
     if (!overpassOk) {
       for (const { card } of cardCoords) {
         if (card.querySelector('.hop-result-badge')) continue;
-        const retryBadge = document.createElement('button');
-        retryBadge.className = 'hop-result-badge';
-        retryBadge.textContent = '↻ Hop: reintentar mapa de paradas';
-        retryBadge.style.cssText = `
-          display: inline-flex;
-          align-items: center;
-          margin-top: 6px;
-          padding: 4px 8px;
-          border-radius: 6px;
-          border: 1px solid #cbd5e1;
-          background: #f8fafc;
-          color: #475569;
-          font-size: 11px;
-          font-weight: 600;
-          cursor: pointer;
-        `;
-        retryBadge.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          clearSearchBadges();
-          injectSearchResultsBadges();
-        };
-        getAddressContainer(card)?.appendChild(retryBadge);
+        appendRetryBadge(card);
       }
       return;
     }
 
-    for (const { card, lat, lng } of cardCoords) {
-      if (card.querySelector('.hop-result-badge')) continue;
-      const cardCell = cellKeyForCoord(lat, lng);
-      if (!fetchedCells.has(cardCell.key)) {
-        continue;
-      }
-
-      let bestRail: OsmStation | null = null;
-      let railDist = Infinity;
-      let bestBus: OsmStation | null = null;
-      let busDist = Infinity;
-      const stops500 = new Set<string>();
-      const rail800 = new Set<string>();
-
-      for (const st of stations) {
-        const d = haversineMeters(lat, lng, st.lat, st.lon);
-        const norm = st.name.toLowerCase().trim();
-        if (d <= 500) stops500.add(`${st.kind}:${norm}`);
-        if (st.kind !== 'bus' && d <= 800) rail800.add(norm);
-
-        if (st.kind === 'bus') {
-          if (d < busDist) {
-            busDist = d;
-            bestBus = st;
-          }
-        } else if (d < railDist) {
-          railDist = d;
-          bestRail = st;
-        }
-      }
-
-      const nearbyStats: NearbyStats = {
-        stopsWithin500m: stops500.size,
-        railStopsWithin800m: rail800.size,
-      };
-
-      const matchedCity = detectCityByCoords(lat, lng);
-      const primaryHub = resolveHubForCity(matchedCity, prefs.hubId);
-
-      const badgeInfo = describeSearchBadge({
-        railMeters: bestRail && railDist <= 1200 ? railDist : null,
-        busMeters: bestBus && busDist <= 600 ? busDist : null,
-        railName: bestRail?.name,
-        busName: bestBus?.name,
-        railKind: bestRail && bestRail.kind !== 'bus' ? bestRail.kind : 'metro',
-        hub: primaryHub,
-        city: matchedCity,
-        arrivalMinutes: prefs.arrivalMinutes,
-        departureMinutes: prefs.departureMinutes,
-        withLuggage: prefs.withLuggage,
-        nearbyStats,
-      });
-
-      const badge = document.createElement('div');
-      badge.className = 'hop-result-badge';
-      badge.title = badgeInfo.subtext
-        ? `${badgeInfo.text} · ${badgeInfo.subtext}`
-        : badgeInfo.text;
-      badge.style.cssText = `
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        margin-top: 6px;
-        padding: 5px 9px;
-        border-radius: 8px;
-        border: 1px solid ${badgeInfo.border};
-        font-size: 11px;
-        font-weight: 600;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: ${badgeInfo.bg};
-        color: ${badgeInfo.color};
-        max-width: 100%;
-      `;
-
-      const dot = document.createElement('span');
-      dot.style.cssText = `
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: ${badgeInfo.dot};
-        flex-shrink: 0;
-      `;
-      badge.appendChild(dot);
-
-      const textSpan = document.createElement('span');
-      textSpan.textContent = badgeInfo.text;
-      badge.appendChild(textSpan);
-
-      const luggagePill = document.createElement('span');
-      luggagePill.textContent = badgeInfo.luggageIcon;
-      luggagePill.style.cssText = `
-        font-size: 10px;
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: rgba(255,255,255,0.75);
-      `;
-      badge.appendChild(luggagePill);
-
-      if (badgeInfo.subtext) {
-        const subSpan = document.createElement('span');
-        subSpan.textContent = `· ${badgeInfo.subtext}`;
-        subSpan.style.cssText = 'font-weight: 500; opacity: 0.9;';
-        badge.appendChild(subSpan);
-      }
-
-      const saveBtn = document.createElement('button');
-      saveBtn.textContent = '+ Guardar';
-      saveBtn.style.cssText = `
-        border: none;
-        background: #0f172a;
-        color: #fff;
-        border-radius: 5px;
-        padding: 2px 7px;
-        font-size: 10px;
-        font-weight: 600;
-        cursor: pointer;
-        margin-left: 2px;
-      `;
-
-      saveBtn.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const rawTitle =
-          card.querySelector('[data-testid="title"], [data-testid="listing-card-title"]')?.textContent || '';
-        const title = cleanTitleText(rawTitle) || (isAirbnb ? 'Alojamiento Airbnb' : 'Alojamiento Booking');
-        const link =
-          (card.querySelector('a[href*="/hotel/"], a[href*="/rooms/"]') as HTMLAnchorElement)?.href ||
-          window.location.href;
-        const priceText =
-          card.querySelector('[data-testid="price-and-discounted-price"]')?.textContent?.trim() || 'Consultar';
-
-        const analysis = composeAnalysis({
-          rail:
-            bestRail && railDist <= 1200
-              ? {
-                  kind: bestRail.kind === 'bus' ? 'metro' : bestRail.kind,
-                  name: bestRail.name,
-                  distanceMeters: Math.round(railDist),
-                  walkMinutes: walkMinutesFromMeters(railDist),
-                  hasElevator: bestRail.hasElevator,
-                }
-              : null,
-          bus:
-            bestBus && busDist <= 600
-              ? {
-                  kind: 'bus',
-                  name: bestBus.name,
-                  distanceMeters: Math.round(busDist),
-                  walkMinutes: walkMinutesFromMeters(busDist),
-                  hasElevator: false,
-                }
-              : null,
-          hub: primaryHub,
-          city: matchedCity,
-          stayLat: lat,
-          stayLng: lng,
-          arrivalMinutes: prefs.arrivalMinutes,
-          departureMinutes: prefs.departureMinutes,
-          withLuggage: prefs.withLuggage,
-          nearbyStats,
-        });
-
-        const platform = isAirbnb ? 'airbnb' : 'booking';
-        const newItem = {
-          id: `${platform}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          url: link.split('?')[0],
-          platform,
-          name: title,
-          lat,
-          lng,
-          priceText,
-          cityId: matchedCity?.id || 'custom-city',
-          hubId: primaryHub?.id || 'default',
-          hubName: primaryHub?.name,
-          arrivalMinutes: prefs.arrivalMinutes,
-          departureMinutes: prefs.departureMinutes,
-          withLuggage: prefs.withLuggage,
-          savedAt: Date.now(),
-          analysis,
-        };
-
-        chrome.storage.local.get(['savedStays'], (res) => {
-          const current = (res.savedStays as { url: string }[] | undefined) || [];
-          if (!current.some((s) => s.url === newItem.url)) {
-            chrome.storage.local.set({ savedStays: [...current, newItem] }, () => {
-              saveBtn.textContent = '✓ Guardado';
-              saveBtn.style.background = '#16a34a';
-            });
-          } else {
-            saveBtn.textContent = '✓ Ya estaba';
-          }
-        });
-      };
-
-      badge.appendChild(saveBtn);
-
-      getAddressContainer(card)?.appendChild(badge);
-    }
+    paintReadyCards();
   } finally {
+    // Nunca dejar un "buscando paradas..." colgado, aunque algo haya fallado en el medio.
+    for (const pill of loadingPills) pill.remove();
     isRunning = false;
+    if (rerunRequested) {
+      rerunRequested = false;
+      window.setTimeout(injectSearchResultsBadges, 200);
+    }
   }
 }

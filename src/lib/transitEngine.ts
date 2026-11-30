@@ -170,4 +170,3 @@ export async function analyzeStayConnectivity(options: AnalyzeOptions): Promise<
     dataStatus,
   });
 }
-}

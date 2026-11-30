@@ -54,12 +54,29 @@ function mountHotelCard(): boolean {
   return true;
 }
 
+function isHopNode(node: Node): boolean {
+  return (
+    node instanceof Element &&
+    (node.classList.contains('hop-result-badge') || node.id === 'hop-extension-root')
+  );
+}
+
+function pathOf(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url;
+  }
+}
+
 function isSearchResultsPage(url: string): boolean {
-  return url.includes('searchresults') || (url.includes('airbnb.') && url.includes('/s/'));
+  const path = pathOf(url);
+  return path.includes('searchresults') || (url.includes('airbnb.') && path.includes('/s/'));
 }
 
 function isListingPage(url: string): boolean {
-  return url.includes('/hotel/') || url.includes('/rooms/');
+  const path = pathOf(url);
+  return path.includes('/hotel/') || path.includes('/rooms/');
 }
 
 function cleanupRouteHooks() {
@@ -85,11 +102,24 @@ function initForCurrentUrl() {
     unmountHotelCard();
     setTimeout(injectSearchResultsBadges, 250);
     searchObserver = new MutationObserver((mutations) => {
-      const onlyHop = mutations.every(
-        (m) =>
-          m.target instanceof Element &&
-          (m.target.closest('.hop-result-badge') || m.target.id === 'hop-extension-root')
-      );
+      // Ignorar los cambios que provoca la propia extensión (agregar/quitar badges),
+      // si no cada badge insertado vuelve a disparar el análisis en loop.
+      const onlyHop = mutations.every((m) => {
+        if (m.target instanceof Element && m.target.closest('.hop-result-badge, #hop-extension-root')) {
+          return true;
+        }
+        // Propio = agregamos un badge o quitamos el placeholder de carga. Si desaparece un badge
+        // final es porque la página re-renderizó la tarjeta: eso SÍ tiene que re-inyectar.
+        const added = [...m.addedNodes];
+        const removed = [...m.removedNodes];
+        return (
+          added.length + removed.length > 0 &&
+          added.every(isHopNode) &&
+          removed.every(
+            (n) => n instanceof Element && n.classList.contains('hop-loading-badge')
+          )
+        );
+      });
       if (onlyHop || searchDebounceTimer !== undefined) return;
       searchDebounceTimer = window.setTimeout(() => {
         searchDebounceTimer = undefined;

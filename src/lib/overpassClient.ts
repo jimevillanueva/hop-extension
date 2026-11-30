@@ -36,40 +36,62 @@ async function queryOne(endpoint: string, query: string, timeoutMs: number): Pro
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     if (!Array.isArray(json?.elements)) throw new Error('Invalid JSON');
+    // Overpass responde HTTP 200 con "remark" cuando la consulta se cortó por timeout/memoria:
+    // el resultado viene vacío o incompleto y no hay que tomarlo como "no hay paradas".
+    if (typeof json.remark === 'string' && /error|timed out/i.test(json.remark)) {
+      throw new Error(`Overpass remark: ${json.remark.slice(0, 120)}`);
+    }
     return json.elements as OverpassElement[];
   } finally {
     clearTimeout(timer);
   }
 }
 
-function raceFirstSuccess<T>(promises: Promise<T>[]): Promise<T> {
-  return new Promise((resolve, reject) => {
-    let failures = 0;
-    if (promises.length === 0) {
-      reject(new Error('No promises'));
-      return;
-    }
-    for (const p of promises) {
-      p.then(resolve).catch(() => {
-        failures++;
-        if (failures >= promises.length) reject(new Error('All endpoints failed'));
-      });
-    }
-  });
-}
+/** Margen que se le da a los servidores principales antes de sumar los secundarios a la carrera. */
+const HEDGE_DELAY_MS = 2500;
 
-export async function directFetchOverpass(query: string): Promise<OverpassResponse> {
-  try {
-    const elements = await raceFirstSuccess(PRIMARY_ENDPOINTS.map((ep) => queryOne(ep, query, 8000)));
-    return { ok: true, elements };
-  } catch {
-    try {
-      const elements = await raceFirstSuccess(SECONDARY_ENDPOINTS.map((ep) => queryOne(ep, query, 8000)));
-      return { ok: true, elements };
-    } catch {
-      return { ok: false, elements: [] };
-    }
-  }
+/**
+ * Consulta los servidores Overpass en carrera: arranca con los principales y, si a los
+ * HEDGE_DELAY_MS ninguno respondió (o ya fallaron todos), suma los secundarios.
+ * Gana la primera respuesta válida, así un servidor caído o saturado no frena al resto.
+ */
+export function directFetchOverpass(query: string, timeoutMs = 12000): Promise<OverpassResponse> {
+  return new Promise((resolve) => {
+    const total = PRIMARY_ENDPOINTS.length + SECONDARY_ENDPOINTS.length;
+    let failures = 0;
+    let primaryFailures = 0;
+    let settled = false;
+    let secondaryStarted = false;
+
+    const launch = (endpoint: string, isPrimary: boolean) => {
+      queryOne(endpoint, query, timeoutMs)
+        .then((elements) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(hedgeTimer);
+          resolve({ ok: true, elements });
+        })
+        .catch((err) => {
+          console.warn(`[Hop Overpass] ${endpoint} falló:`, err);
+          failures++;
+          if (isPrimary && ++primaryFailures >= PRIMARY_ENDPOINTS.length) startSecondary();
+          if (!settled && failures >= total) {
+            settled = true;
+            resolve({ ok: false, elements: [] });
+          }
+        });
+    };
+
+    const startSecondary = () => {
+      if (secondaryStarted || settled) return;
+      secondaryStarted = true;
+      clearTimeout(hedgeTimer);
+      SECONDARY_ENDPOINTS.forEach((ep) => launch(ep, false));
+    };
+
+    const hedgeTimer = setTimeout(startSecondary, HEDGE_DELAY_MS);
+    PRIMARY_ENDPOINTS.forEach((ep) => launch(ep, true));
+  });
 }
 
 export async function queryOverpass(query: string): Promise<OverpassResponse> {
@@ -84,8 +106,9 @@ export async function queryOverpass(query: string): Promise<OverpassResponse> {
           resolve(response as OverpassResponse | undefined);
         });
       });
-      // Solo aceptar la respuesta del background si efectivamente trajo ok: true
-      if (bgRes && bgRes.ok === true) {
+      // Si el background respondió (aunque sea con error) ya probó todos los servidores:
+      // no repetir la misma ronda desde la página. El fallback directo es solo si no contestó.
+      if (bgRes && typeof bgRes.ok === 'boolean') {
         return bgRes;
       }
     } catch {

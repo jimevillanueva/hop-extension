@@ -138,6 +138,28 @@ export function extractStayFromDOM(): StayData | null {
         };
       }
     }
+
+    // Booking a veces no publica "geo" en el JSON-LD: las coordenadas vienen en la URL
+    // del mapa estático ("hasMap") o en variables inline del tipo b_map_center_latitude.
+    const html = document.documentElement.innerHTML;
+    const mapMatch =
+      html.match(/[?&;]center=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i) ||
+      html.match(/b_map_center_latitude\s*[=:]\s*"?(-?\d{1,2}\.\d+)[\s\S]{0,200}?b_map_center_longitude\s*[=:]\s*"?(-?\d{1,3}\.\d+)/);
+    if (mapMatch) {
+      const lat = parseFloat(mapMatch[1]);
+      const lng = parseFloat(mapMatch[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        const titleEl = document.querySelector('h2.pp-header__title, #hp_hotel_name h2, h2[data-testid="title"]');
+        return {
+          url,
+          platform: 'booking',
+          name: titleEl?.textContent?.trim() || document.title.split(',')[0].trim() || 'Alojamiento en Booking',
+          lat,
+          lng,
+          priceText: extractBookingPrice(),
+        };
+      }
+    }
   }
 
   // 3. Fallbacks para Airbnb (/rooms/*)

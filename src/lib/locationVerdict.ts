@@ -812,3 +812,71 @@ export function describeSearchBadge(input: {
   level: VerdictLevel;
   text: string;
   subtext: string;
+  bg: string;
+  border: string;
+  color: string;
+  dot: string;
+  luggageIcon: string;
+  nightAlert: boolean;
+} {
+  const rail: LastMile | null =
+    input.railMeters != null
+      ? {
+          kind: input.railKind ?? 'metro',
+          name: input.railName || 'metro',
+          distanceMeters: Math.round(input.railMeters),
+          walkMinutes: walkMinutesFromMeters(input.railMeters),
+          hasElevator: false,
+        }
+      : null;
+  const bus: LastMile | null =
+    input.busMeters != null
+      ? {
+          kind: 'bus',
+          name: input.busName || 'bus',
+          distanceMeters: Math.round(input.busMeters),
+          walkMinutes: walkMinutesFromMeters(input.busMeters),
+          hasElevator: false,
+        }
+      : null;
+
+  const analysis = composeAnalysis({
+    rail,
+    bus,
+    hub: input.hub,
+    city: input.city,
+    arrivalMinutes: input.arrivalMinutes ?? 14 * 60,
+    departureMinutes: input.departureMinutes ?? 11 * 60,
+    withLuggage: input.withLuggage ?? true,
+    nearbyStats: input.nearbyStats,
+  });
+
+  const level = analysis.verdict?.level ?? 'ok';
+  const style = VERDICT_STYLE[level];
+  const last = chooseLastMile(rail, bus);
+  const stopIcon =
+    last.kind === 'bus' ? '🚌' : last.kind === 'train' ? '🚆' : last.kind === 'tram' ? '🚊' : '🚇';
+  const where =
+    last.kind === 'none' ? 'Lejos de metro y bus' : `${stopIcon} ${last.walkMinutes} min a ${last.name}`;
+  const nightAlert = Boolean(
+    analysis.scheduleStatus &&
+      (!analysis.scheduleStatus.arrivalOpen || !analysis.scheduleStatus.departureOpen)
+  );
+  const luggageIcon =
+    analysis.luggageScore === 'green' ? '🧳✓' : analysis.luggageScore === 'yellow' ? '🧳!' : '🧳✕';
+  const routePart = input.hub
+    ? `${routeIcon(analysis.recommendedRoute.mode)} ~${analysis.recommendedRoute.totalMinutes}m · ${analysis.recommendedRoute.cost}`
+    : '';
+
+  return {
+    level,
+    text: `${style.headline} · ${where}`,
+    subtext: [routePart, nightAlert ? '🌙 Horario nocturno' : ''].filter(Boolean).join(' · '),
+    bg: style.bg,
+    border: style.border,
+    color: style.text,
+    dot: style.dot,
+    luggageIcon,
+    nightAlert,
+  };
+}
