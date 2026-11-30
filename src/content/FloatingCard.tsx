@@ -1,6 +1,26 @@
 import React, { useEffect, useState } from 'react';
+import {
+  Backpack,
+  Bookmark,
+  Bus,
+  Car,
+  Check,
+  ChevronDown,
+  Clock,
+  ExternalLink,
+  Footprints,
+  Luggage,
+  Minus,
+  Moon,
+  RefreshCw,
+  SlidersHorizontal,
+  TrainFront,
+  TramFront,
+} from 'lucide-react';
 import { buildBookingSearchUrl } from '../lib/affiliate';
-import { formatMinutes, routeIcon, VERDICT_STYLE } from '../lib/locationVerdict';
+import { HopLogo } from '../lib/HopLogo';
+import { formatMinutes, VERDICT_STYLE } from '../lib/locationVerdict';
+import { HOP_TAGLINE } from '../lib/theme';
 import { analyzeStayConnectivity } from '../lib/transitEngine';
 import {
   detectCityByCoords,
@@ -8,36 +28,179 @@ import {
   saveTripPreferences,
   subscribeTripPreferences,
 } from '../lib/tripPreferences';
-import { CityConfig, LocationFactor, SavedStay, StayData, TransitAnalysis, VerdictLevel } from '../types';
+import { CityConfig, RoutePlan, SavedStay, StayData, TransitAnalysis, VerdictLevel } from '../types';
 
 interface Props {
   stay: StayData;
 }
 
-const luggageBadge = {
-  green: { bg: '#dcfce7', text: '#166534', short: 'Cómodo', label: 'Cómodo con valija' },
-  yellow: { bg: '#fef9c3', text: '#854d0e', short: 'Incómodo', label: 'Valija incómoda' },
-  red: { bg: '#fee2e2', text: '#991b1b', short: 'Pesado', label: 'Pesado con valija' },
+type Tone = 'good' | 'warn' | 'bad' | 'info';
+
+const LUGGAGE_TEXT = {
+  with: { green: 'Cómodo', yellow: 'Incómodo', red: 'Difícil' },
+  without: { green: 'Caminata corta', yellow: 'Caminata larga', red: 'Muy larga' },
+} as const;
+
+const LUGGAGE_TONE: Record<TransitAnalysis['luggageScore'], Tone> = {
+  green: 'good',
+  yellow: 'warn',
+  red: 'bad',
 };
 
-const factorColors: Record<LocationFactor['status'], { bg: string; dot: string; text: string }> = {
-  good: { bg: '#f0fdf4', dot: '#16a34a', text: '#166534' },
-  warn: { bg: '#fefce8', dot: '#eab308', text: '#854d0e' },
-  bad: { bg: '#fef2f2', dot: '#dc2626', text: '#991b1b' },
-  info: { bg: '#f8fafc', dot: '#64748b', text: '#334155' },
-};
+const STOP_LABEL = { metro: 'Metro', train: 'Tren', tram: 'Tranvía', bus: 'Bus' } as const;
+
+/** Factores que ya se muestran arriba como datos principales; el resto va en "Más sobre la zona". */
+const PRIMARY_FACTOR_IDS = new Set(['stop', 'hub-route', 'schedule', 'luggage']);
 
 const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => i * 30);
 
-const selectStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '5px 7px',
-  borderRadius: '6px',
-  border: '1px solid #cbd5e1',
-  fontSize: '12px',
-  background: '#fff',
-  color: '#0f172a',
-};
+const ICON = { size: 16, strokeWidth: 1.8 } as const;
+
+function StopIcon({ kind }: { kind?: string }) {
+  if (kind === 'bus') return <Bus {...ICON} />;
+  if (kind === 'tram') return <TramFront {...ICON} />;
+  if (kind === 'none') return <Footprints {...ICON} />;
+  return <TrainFront {...ICON} />;
+}
+
+function RouteIcon({ mode }: { mode: RoutePlan['mode'] }) {
+  if (mode === 'bus') return <Bus {...ICON} />;
+  if (mode === 'taxi') return <Car {...ICON} />;
+  return <TrainFront {...ICON} />;
+}
+
+const CARD_CSS = `
+  * { box-sizing: border-box; }
+  .card, .mini {
+    --ink: #1A2233; --soft: #4A5365; --muted: #6B7485; --line: #E1E5EB; --line-strong: #D5DAE2; --alt: #F6F7F9;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select { font-family: inherit; }
+  .card {
+    width: 344px; max-height: 86vh; display: flex; flex-direction: column;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.08);
+    font-size: 13px; line-height: 1.4;
+  }
+  .head { display: flex; align-items: center; gap: 8px; padding: 11px 10px 9px 14px; }
+  .head .name { font-weight: 700; font-size: 14px; }
+  .head .what { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .icon-btn {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+    border: none; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--alt); color: var(--ink); }
+
+  .hero { margin: 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--tone-bg); color: var(--tone-text); }
+  .hero .verdict { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px; line-height: 1.2; }
+  .hero .verdict::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex: none; }
+  .hero .where { margin-top: 2px; font-size: 12px; opacity: 0.9; }
+  .hero.neutral { background: var(--alt); color: var(--soft); }
+
+  .trip { display: flex; align-items: center; gap: 8px; padding: 9px 14px 0; color: var(--soft); font-size: 12px; }
+  .trip .sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trip b { color: var(--ink); font-weight: 600; }
+  .link-btn {
+    flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid var(--line-strong);
+    border-radius: 6px; background: #fff; color: var(--ink); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .link-btn:hover { background: var(--alt); }
+  .controls { margin: 8px 14px 0; padding: 10px; border-radius: 10px; background: var(--alt); display: flex; flex-direction: column; gap: 8px; }
+  .controls label { display: block; flex: 1; min-width: 0; }
+  .controls .lbl { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .controls select {
+    width: 100%; padding: 5px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff;
+    color: var(--ink); font-size: 12px;
+  }
+  .controls .row { display: flex; gap: 6px; align-items: flex-end; }
+  .seg { display: flex; padding: 2px; border-radius: 7px; background: #E9ECF1; }
+  .seg button {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border: none;
+    border-radius: 5px; background: transparent; color: var(--soft); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
+
+  .scroll { overflow-y: auto; padding: 4px 14px 12px; }
+  .loading { padding: 26px 0; text-align: center; color: var(--muted); }
+
+  .facts { display: flex; flex-direction: column; }
+  .fact { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fact:last-child { border-bottom: none; }
+  .fact .ico {
+    flex: none; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: var(--alt); color: var(--soft);
+  }
+  .fact.good .ico { background: #E8F7EE; color: #0B6B36; }
+  .fact.warn .ico { background: #FFF6DB; color: #7A5200; }
+  .fact.bad .ico { background: #FDECEC; color: #A12127; }
+  .fact .txt { flex: 1; min-width: 0; }
+  .fact .line1 { display: flex; align-items: baseline; gap: 8px; }
+  .fact .title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fact .value { flex: none; font-weight: 600; white-space: nowrap; }
+  .fact.good .value { color: #0B6B36; }
+  .fact.warn .value { color: #7A5200; }
+  .fact.bad .value { color: #A12127; }
+  .fact .sub { margin-top: 1px; color: var(--muted); font-size: 12px; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #E8F7EE; color: #0B6B36; font-size: 10.5px; font-weight: 600; vertical-align: 1px; }
+
+  .section { margin-top: 12px; }
+  .section-title { margin-bottom: 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .routes { display: flex; flex-direction: column; gap: 6px; }
+  .route { display: flex; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .route.best { border-color: var(--ink); }
+  .route.night { background: #FFFBEF; border-color: #F3DC9A; }
+  .route .ricon { flex: none; margin-top: 1px; color: var(--soft); }
+  .route .rbody { flex: 1; min-width: 0; }
+  .route .rhead { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .route .pill { flex: none; padding: 0 6px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 600; }
+  .route .rsum { margin-top: 2px; font-weight: 600; }
+  .route .rmeta { margin-top: 2px; color: var(--soft); font-size: 12px; }
+  .note { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #FFF6DB; color: #7A5200; font-size: 12px; }
+  .empty { color: var(--muted); font-size: 12px; }
+
+  .more-btn {
+    width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 6px; padding: 8px 0 0; border: none;
+    border-top: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .more-btn .chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+  .more-btn.open .chev { transform: rotate(180deg); }
+  .more { display: flex; flex-direction: column; gap: 9px; margin-top: 9px; }
+  .more .item { display: flex; gap: 8px; font-size: 12px; }
+  .more .dot { flex: none; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: #B9C0CC; }
+  .more .item.good .dot { background: #12A150; }
+  .more .item.warn .dot { background: #E0A100; }
+  .more .item.bad .dot { background: #E5484D; }
+  .more .label { font-weight: 600; }
+  .more .text { color: var(--soft); }
+
+  .foot { display: flex; flex-direction: column; gap: 7px; padding: 10px 14px 12px; border-top: 1px solid var(--line); background: #fff; }
+  .foot .row { display: flex; gap: 6px; }
+  .primary {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--ink);
+    border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .primary:hover { background: #2A3348; }
+  .primary.done { background: #E8F7EE; border-color: #BFE6CE; color: #0B6B36; }
+  .secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 10px; border: 1px solid var(--line-strong);
+    border-radius: 8px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .secondary:hover { background: var(--alt); }
+  .text-link { color: var(--soft); font-size: 12px; text-align: center; text-decoration: underline; text-underline-offset: 2px; }
+  .text-link:hover { color: var(--ink); }
+
+  .mini {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 8px; border: 1px solid var(--line); border-radius: 999px;
+    background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(16, 24, 40, 0.2), 0 1px 3px rgba(16, 24, 40, 0.1);
+  }
+  .mini:hover { background: var(--alt); }
+  .mini .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+  .mini .sub { color: var(--muted); font-weight: 500; }
+  button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+`;
 
 export const FloatingCard: React.FC<Props> = ({ stay }) => {
   const [city] = useState<CityConfig | null>(() => detectCityByCoords(stay.lat, stay.lng));
@@ -52,7 +215,8 @@ export const FloatingCard: React.FC<Props> = ({ stay }) => {
   const [retryTick, setRetryTick] = useState<number>(0);
   const [saved, setSaved] = useState<boolean>(false);
   const [minimized, setMinimized] = useState<boolean>(false);
-  const [cardTab, setCardTab] = useState<'routes' | 'checklist'>('routes');
+  const [editingTrip, setEditingTrip] = useState<boolean>(false);
+  const [showMore, setShowMore] = useState<boolean>(false);
 
   useEffect(() => {
     loadTripPreferences().then((prefs) => {
@@ -144,497 +308,308 @@ export const FloatingCard: React.FC<Props> = ({ stay }) => {
     });
   };
 
+  const toneVars = {
+    '--tone': verdictStyle.dot,
+    '--tone-bg': verdictStyle.bg,
+    '--tone-text': verdictStyle.text,
+  } as React.CSSProperties;
+
   if (minimized) {
     return (
-      <button
-        onClick={() => setMinimized(false)}
-        style={{
-          background: '#0f172a',
-          color: '#fff',
-          border: `2px solid ${verdictStyle.dot}`,
-          borderRadius: '999px',
-          padding: '9px 15px',
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: '13px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.28)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-        }}
-      >
-        <span style={{ width: 10, height: 10, borderRadius: '50%', background: verdictStyle.dot }} />
-        <span>{analysis?.verdict?.headline || 'Ver ubicación'}</span>
-        {analysis?.nearestStation && analysis.nearestStation.kind !== 'none' && (
-          <span style={{ fontWeight: 400, color: '#cbd5e1', fontSize: '12px' }}>
-            · {analysis.nearestStation.walkMinutes}m
-          </span>
-        )}
-      </button>
+      <>
+        <style>{CARD_CSS}</style>
+        <button className="mini" style={toneVars} onClick={() => setMinimized(false)} title={HOP_TAGLINE}>
+          <HopLogo size={20} />
+          {analysis && analysis.dataStatus !== 'unavailable' && <span className="dot" />}
+          <span>{analysis?.verdict?.headline || 'Cómo llegar'}</span>
+          {analysis?.nearestStation && analysis.nearestStation.kind !== 'none' && analysis.dataStatus !== 'unavailable' && (
+            <span className="sub">· {analysis.nearestStation.walkMinutes} min a pie</span>
+          )}
+        </button>
+      </>
     );
   }
 
-  const nightProblem = Boolean(
-    analysis?.scheduleStatus && (!analysis.scheduleStatus.arrivalOpen || !analysis.scheduleStatus.departureOpen)
-  );
+  const schedule = analysis?.scheduleStatus;
+  const nightProblem = Boolean(schedule && (!schedule.arrivalOpen || !schedule.departureOpen));
+  const unavailable = analysis?.dataStatus === 'unavailable';
+  const station = analysis?.nearestStation;
+  const extraFactors = (analysis?.locationFactors ?? []).filter((f) => !PRIMARY_FACTOR_IDS.has(f.id));
+  const whereText = [
+    city?.name,
+    analysis?.distanceToCenterKm !== undefined ? `a ${analysis.distanceToCenterKm} km del centro` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div
-      style={{
-        width: '360px',
-        maxHeight: '88vh',
-        display: 'flex',
-        flexDirection: 'column',
-        background: '#ffffff',
-        color: '#0f172a',
-        borderRadius: '14px',
-        boxShadow: '0 14px 36px rgba(15, 23, 42, 0.25)',
-        border: '1px solid #e2e8f0',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '13px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          background: '#0f172a',
-          color: '#ffffff',
-          padding: '10px 14px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontWeight: 700, fontSize: '14px' }}>🚇 Hop · {city?.name || 'Ubicación'}</span>
-          {analysis?.distanceToCenterKm !== undefined && (
-            <span style={{ fontSize: '11px', color: '#94a3b8' }}>{analysis.distanceToCenterKm} km del centro</span>
-          )}
-        </div>
-        <button
-          onClick={() => setMinimized(true)}
-          style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '16px', padding: '0 4px' }}
-          title="Minimizar"
-        >
-          —
-        </button>
-      </div>
-
-      {/* Trip Controls */}
-      <div
-        style={{
-          padding: '9px 14px',
-          background: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '7px',
-        }}
-      >
-        {city && city.hubs.length > 0 && (
-          <label style={{ display: 'block' }}>
-            <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>
-              LLEGÁS DESDE
-            </span>
-            <select
-              value={selectedHub?.id || ''}
-              onChange={(e) => updatePref({ hubId: e.target.value })}
-              style={selectStyle}
-            >
-              {city.hubs.map((hub) => (
-                <option key={hub.id} value={hub.id}>
-                  {hub.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
-          <label style={{ flex: 1 }}>
-            <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>
-              LLEGADA
-            </span>
-            <select
-              value={arrivalMinutes}
-              onChange={(e) => updatePref({ arrivalMinutes: Number(e.target.value) })}
-              style={selectStyle}
-            >
-              {TIME_SLOTS.map((min) => (
-                <option key={min} value={min}>
-                  {formatMinutes(min)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={{ flex: 1 }}>
-            <span style={{ display: 'block', fontSize: '10px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>
-              SALIDA
-            </span>
-            <select
-              value={departureMinutes}
-              onChange={(e) => updatePref({ departureMinutes: Number(e.target.value) })}
-              style={selectStyle}
-            >
-              {TIME_SLOTS.map((min) => (
-                <option key={min} value={min}>
-                  {formatMinutes(min)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => updatePref({ withLuggage: !withLuggage })}
-            title="Cambiar si viajás con valija grande o solo mochila"
-            style={{
-              padding: '5px 8px',
-              borderRadius: '6px',
-              border: withLuggage ? '1px solid #0f172a' : '1px solid #cbd5e1',
-              background: withLuggage ? '#0f172a' : '#fff',
-              color: withLuggage ? '#fff' : '#334155',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {withLuggage ? '🧳 Con valija' : '🎒 Mochila'}
+    <>
+      <style>{CARD_CSS}</style>
+      <div className="card" style={toneVars}>
+        <div className="head">
+          <HopLogo size={22} />
+          <span className="name">Hop</span>
+          <span className="what" title={HOP_TAGLINE}>
+            Cómo llegar en transporte público
+          </span>
+          <button className="icon-btn" onClick={() => setMinimized(true)} title="Minimizar" aria-label="Minimizar">
+            <Minus size={16} />
           </button>
         </div>
-      </div>
 
-      {/* Body */}
-      <div style={{ padding: '12px 14px', overflowY: 'auto' }}>
         {loading || !analysis ? (
-          <div style={{ color: '#64748b', textAlign: 'center', padding: '18px 0' }}>
-            Analizando paradas, rutas y horarios...
+          <div className="hero neutral">
+            <div style={{ fontWeight: 600 }}>Analizando la ubicación…</div>
+            <div className="where">Buscando paradas, rutas y horarios</div>
+          </div>
+        ) : unavailable ? (
+          <div className="hero neutral">
+            <div style={{ fontWeight: 700, fontSize: '14px' }}>No pudimos consultar las paradas</div>
+            <div className="where">El mapa de transporte no respondió. Probá de nuevo en unos segundos.</div>
+            <button className="link-btn" style={{ marginTop: '8px' }} onClick={() => setRetryTick((t) => t + 1)}>
+              <RefreshCw size={13} /> Reintentar
+            </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {/* Semáforo principal */}
-            {analysis.dataStatus === 'unavailable' ? (
-              <div
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#334155',
-                  borderRadius: '10px',
-                  padding: '9px 11px',
-                }}
-              >
-                <div style={{ fontWeight: 800, fontSize: '14px' }}>{analysis.verdict?.headline}</div>
-                <div style={{ fontSize: '12px', lineHeight: 1.4, marginTop: '3px' }}>{analysis.verdict?.detail}</div>
-                <button
-                  onClick={() => setRetryTick((t) => t + 1)}
-                  style={{
-                    marginTop: '7px',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid #0f172a',
-                    background: '#fff',
-                    color: '#0f172a',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  ↻ Reintentar consulta al mapa
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  background: verdictStyle.bg,
-                  border: `1px solid ${verdictStyle.border}`,
-                  color: verdictStyle.text,
-                  borderRadius: '10px',
-                  padding: '9px 11px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: verdictStyle.dot }} />
-                  <span style={{ fontWeight: 800, fontSize: '15px' }}>{analysis.verdict?.headline}</span>
-                </div>
-                <div style={{ fontSize: '12px', lineHeight: 1.4, marginTop: '4px' }}>{analysis.verdict?.detail}</div>
-              </div>
+          <div className="hero">
+            <div className="verdict">{analysis.verdict?.headline}</div>
+            {whereText && <div className="where">{whereText}</div>}
+          </div>
+        )}
+
+        <div className="trip">
+          <span className="sum">
+            Llegás <b>{formatMinutes(arrivalMinutes)}</b> · salís <b>{formatMinutes(departureMinutes)}</b> ·{' '}
+            {withLuggage ? 'con valija' : 'sin valija'}
+          </span>
+          <button className="link-btn" onClick={() => setEditingTrip((v) => !v)} aria-expanded={editingTrip}>
+            <SlidersHorizontal size={13} /> {editingTrip ? 'Listo' : 'Cambiar'}
+          </button>
+        </div>
+
+        {editingTrip && (
+          <div className="controls">
+            {city && city.hubs.length > 0 && (
+              <label>
+                <span className="lbl">Llegás desde</span>
+                <select value={selectedHub?.id || ''} onChange={(e) => updatePref({ hubId: e.target.value })}>
+                  {city.hubs.map((hub) => (
+                    <option key={hub.id} value={hub.id}>
+                      {hub.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-
-            {/* 4 indicadores visuales rápidos */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b' }}>PARADA CERCANA</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '1px' }}>
-                  {analysis.nearestStation.kind === 'none'
-                    ? 'Lejos (>1 km)'
-                    : `${analysis.nearestStation.kind === 'bus' ? '🚌' : '🚇'} ${analysis.nearestStation.walkMinutes} min (${analysis.nearestStation.distanceMeters} m)`}
-                </div>
-              </div>
-
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b' }}>TRASLADO LLEGADA</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '1px' }}>
-                  {routeIcon(analysis.recommendedRoute.mode)} ~{analysis.recommendedRoute.totalMinutes} min ·{' '}
-                  {analysis.recommendedRoute.cost}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: luggageBadge[analysis.luggageScore].bg,
-                  color: luggageBadge[analysis.luggageScore].text,
-                  borderRadius: '8px',
-                  padding: '6px 8px',
-                }}
-              >
-                <div style={{ fontSize: '10px', fontWeight: 700, opacity: 0.85 }}>
-                  {withLuggage ? 'CON VALIJA' : 'SIN VALIJA'}
-                </div>
-                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '1px' }}>
-                  {withLuggage ? '🧳' : '🎒'} {luggageBadge[analysis.luggageScore].short}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: nightProblem ? '#fffbeb' : '#f0fdf4',
-                  color: nightProblem ? '#92400e' : '#166534',
-                  border: `1px solid ${nightProblem ? '#fde68a' : '#bbf7d0'}`,
-                  borderRadius: '8px',
-                  padding: '6px 8px',
-                }}
-              >
-                <div style={{ fontSize: '10px', fontWeight: 700 }}>HORARIOS</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '1px' }}>
-                  {nightProblem ? '🌙 Cerrado en un tramo' : '☀️ Transporte abierto'}
-                </div>
-              </div>
+            <div className="row">
+              <label>
+                <span className="lbl">Hora de llegada</span>
+                <select value={arrivalMinutes} onChange={(e) => updatePref({ arrivalMinutes: Number(e.target.value) })}>
+                  {TIME_SLOTS.map((min) => (
+                    <option key={min} value={min}>
+                      {formatMinutes(min)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="lbl">Hora de salida</span>
+                <select
+                  value={departureMinutes}
+                  onChange={(e) => updatePref({ departureMinutes: Number(e.target.value) })}
+                >
+                  {TIME_SLOTS.map((min) => (
+                    <option key={min} value={min}>
+                      {formatMinutes(min)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-
-            {/* Mini Tabs */}
-            <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
-              <button
-                onClick={() => setCardTab('routes')}
-                style={{
-                  flex: 1,
-                  border: 'none',
-                  padding: '5px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: cardTab === 'routes' ? '#fff' : 'transparent',
-                  color: '#0f172a',
-                }}
-              >
-                Rutas y paradas
+            <div className="seg" role="group" aria-label="Equipaje">
+              <button type="button" className={withLuggage ? 'on' : ''} onClick={() => updatePref({ withLuggage: true })}>
+                <Luggage size={14} /> Con valija
               </button>
-              <button
-                onClick={() => setCardTab('checklist')}
-                style={{
-                  flex: 1,
-                  border: 'none',
-                  padding: '5px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: cardTab === 'checklist' ? '#fff' : 'transparent',
-                  color: '#0f172a',
-                }}
-              >
-                Todo sobre la ubicación
+              <button type="button" className={!withLuggage ? 'on' : ''} onClick={() => updatePref({ withLuggage: false })}>
+                <Backpack size={14} /> Solo mochila
               </button>
             </div>
+          </div>
+        )}
 
-            {cardTab === 'routes' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {/* Paradas encontradas */}
-                <div style={{ fontSize: '12px', background: '#f8fafc', borderRadius: '8px', padding: '7px 9px', border: '1px solid #e2e8f0' }}>
-                  {analysis.nearestRail ? (
-                    <div>
-                      <strong>
-                        {analysis.nearestRail.kind === 'train' ? '🚆' : analysis.nearestRail.kind === 'tram' ? '🚊' : '🚇'}{' '}
-                        {analysis.nearestRail.name}
-                      </strong>{' '}
-                      · {analysis.nearestRail.walkMinutes} min ({analysis.nearestRail.distanceMeters} m)
-                      {analysis.nearestRail.hasElevator && (
-                        <span style={{ marginLeft: '5px', fontSize: '10px', background: '#dcfce7', color: '#166534', padding: '1px 5px', borderRadius: '4px' }}>
-                          Ascensor
+        {!loading && analysis && !unavailable && station && (
+          <>
+            <div className="scroll">
+              <div className="facts">
+                {/* Parada más cercana */}
+                <div className={`fact ${station.kind === 'none' ? 'bad' : station.distanceMeters <= 500 ? 'good' : station.distanceMeters <= 800 ? 'warn' : 'bad'}`}>
+                  <div className="ico">
+                    <StopIcon kind={station.kind} />
+                  </div>
+                  <div className="txt">
+                    {station.kind === 'none' || !station.kind ? (
+                      <div className="line1">
+                        <span className="title">Sin metro ni bus cerca</span>
+                        <span className="value">+1 km</span>
+                      </div>
+                    ) : (
+                      <div className="line1">
+                        <span className="title">
+                          {STOP_LABEL[station.kind]} {station.name}
                         </span>
+                        <span className="value">{station.walkMinutes} min a pie</span>
+                      </div>
+                    )}
+                    <div className="sub">
+                      {station.kind !== 'none' && `${station.distanceMeters} m`}
+                      {station.hasElevator && <span className="tag">Ascensor</span>}
+                      {analysis.nearestBus && station.kind !== 'bus' && (
+                        <>
+                          {' '}
+                          · Bus {analysis.nearestBus.name} a {analysis.nearestBus.walkMinutes} min
+                        </>
                       )}
+                      {!analysis.nearestRail && station.kind === 'bus' && ' · Sin metro ni tren a menos de 1 km'}
                     </div>
-                  ) : (
-                    <div style={{ color: '#991b1b' }}>Sin metro o tren a menos de 1 km</div>
-                  )}
-                  {analysis.nearestBus && (
-                    <div style={{ color: '#475569', marginTop: '3px', fontSize: '11px' }}>
-                      🚌 Bus más cercano: {analysis.nearestBus.name} ({analysis.nearestBus.walkMinutes} min · {analysis.nearestBus.distanceMeters} m)
-                    </div>
-                  )}
+                  </div>
                 </div>
 
-                {/* Alerta de salida si es diferente / cerrada */}
-                {analysis.scheduleStatus && !analysis.scheduleStatus.departureOpen && (
-                  <div
-                    style={{
-                      background: '#fffbeb',
-                      border: '1px solid #fcd34d',
-                      color: '#92400e',
-                      borderRadius: '8px',
-                      padding: '7px 9px',
-                      fontSize: '11px',
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    <strong>Ojo con la salida ({formatMinutes(departureMinutes)}):</strong>{' '}
-                    {analysis.scheduleStatus.departureText}
+                {/* Valija / caminata */}
+                <div className={`fact ${LUGGAGE_TONE[analysis.luggageScore]}`}>
+                  <div className="ico">{withLuggage ? <Luggage {...ICON} /> : <Backpack {...ICON} />}</div>
+                  <div className="txt">
+                    <div className="line1">
+                      <span className="title">{withLuggage ? 'Con valija' : 'Sin valija'}</span>
+                      <span className="value">{LUGGAGE_TEXT[withLuggage ? 'with' : 'without'][analysis.luggageScore]}</span>
+                    </div>
+                    <div className="sub">{analysis.luggageNote}</div>
+                  </div>
+                </div>
+
+                {/* Horarios */}
+                {schedule && selectedHub && (
+                  <div className={`fact ${nightProblem ? 'warn' : 'good'}`}>
+                    <div className="ico">{nightProblem ? <Moon {...ICON} /> : <Clock {...ICON} />}</div>
+                    <div className="txt">
+                      <div className="line1">
+                        <span className="title">Transporte en tu horario</span>
+                        <span className="value">{nightProblem ? 'Cerrado en un tramo' : 'Abierto'}</span>
+                      </div>
+                      <div className="sub">
+                        {nightProblem
+                          ? [!schedule.arrivalOpen ? schedule.arrivalText : '', !schedule.departureOpen ? schedule.departureText : '']
+                              .filter(Boolean)
+                              .join(' ')
+                          : `Funciona a tu llegada (${formatMinutes(arrivalMinutes)}) y a tu salida (${formatMinutes(departureMinutes)}).`}
+                      </div>
+                    </div>
                   </div>
                 )}
+              </div>
 
-                {/* Rutas recomendadas */}
-                {analysis.routes && analysis.routes.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {/* Rutas desde el aeropuerto / terminal */}
+              <div className="section">
+                <div className="section-title">
+                  {selectedHub ? `Cómo llegar desde ${selectedHub.name}` : 'Cómo llegar'}
+                </div>
+                {analysis.routes && analysis.routes.length > 0 ? (
+                  <div className="routes">
                     {analysis.routes.map((route) => (
                       <div
                         key={route.title}
-                        style={{
-                          border: route.highlighted ? '1.5px solid #0f172a' : '1px solid #e2e8f0',
-                          borderRadius: '8px',
-                          padding: '7px 9px',
-                          background: route.isNightFallback ? '#fffbeb' : '#fff',
-                        }}
+                        className={`route${route.highlighted ? ' best' : ''}${route.isNightFallback ? ' night' : ''}`}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: '#64748b' }}>
-                          <span>
-                            {route.title.toUpperCase()}
-                            {route.highlighted ? ' · CONVIENE' : ''}
-                          </span>
-                          {route.serviceHoursLabel && <span>{route.serviceHoursLabel}</span>}
+                        <div className="ricon">
+                          <RouteIcon mode={route.mode} />
                         </div>
-                        <div style={{ fontWeight: 600, marginTop: '2px' }}>
-                          {routeIcon(route.mode)} {route.summary}
-                        </div>
-                        <div style={{ color: '#475569', fontSize: '12px', marginTop: '1px' }}>
-                          ~{route.totalMinutes} min · {route.cost}
-                          {route.transfers > 0 ? ` · ${route.transfers} transbordo${route.transfers > 1 ? 's' : ''}` : ' · Directo'}
+                        <div className="rbody">
+                          <div className="rhead">
+                            <span>{route.title}</span>
+                            {route.highlighted && <span className="pill">Recomendada</span>}
+                          </div>
+                          <div className="rsum">{route.summary}</div>
+                          <div className="rmeta">
+                            ~{route.totalMinutes} min · {route.cost} ·{' '}
+                            {route.transfers > 0
+                              ? `${route.transfers} transbordo${route.transfers > 1 ? 's' : ''}`
+                              : 'Directo'}
+                            {route.serviceHoursLabel && ` · Funciona ${route.serviceHoursLabel}`}
+                          </div>
                         </div>
                       </div>
                     ))}
                   </div>
+                ) : (
+                  <div className="empty">
+                    Todavía no tenemos rutas de aeropuerto o terminal para esta ciudad. Los datos de paradas cercanas
+                    sí son reales.
+                  </div>
                 )}
-
-                {/* Nota de valija */}
-                <div
-                  style={{
-                    background: luggageBadge[analysis.luggageScore].bg,
-                    color: luggageBadge[analysis.luggageScore].text,
-                    padding: '7px 10px',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  {withLuggage ? luggageBadge[analysis.luggageScore].label : 'Viajando liviano / con mochila'}
-                  <div style={{ fontWeight: 400, fontSize: '11px', marginTop: '2px' }}>{analysis.luggageNote}</div>
-                </div>
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {(analysis.locationFactors ?? []).map((factor) => {
-                  const tone = factorColors[factor.status];
-                  return (
-                    <div
-                      key={factor.id}
-                      style={{
-                        background: tone.bg,
-                        color: tone.text,
-                        borderRadius: '8px',
-                        padding: '7px 9px',
-                        fontSize: '11px',
-                        lineHeight: 1.38,
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: tone.dot, flexShrink: 0 }} />
-                        <span>{factor.label}</span>
-                      </div>
-                      <div style={{ marginTop: '2px', opacity: 0.95 }}>{factor.text}</div>
-                    </div>
-                  );
-                })}
 
+              {extraFactors.length > 0 && (
+                <>
+                  <button
+                    className={`more-btn${showMore ? ' open' : ''}`}
+                    onClick={() => setShowMore((v) => !v)}
+                    aria-expanded={showMore}
+                  >
+                    Más sobre la zona
+                    <ChevronDown className="chev" size={16} />
+                  </button>
+                  {showMore && (
+                    <div className="more">
+                      {extraFactors.map((factor) => (
+                        <div key={factor.id} className={`item ${factor.status}`}>
+                          <span className="dot" />
+                          <div>
+                            <div className="label">{factor.label}</div>
+                            <div className="text">{factor.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="foot">
+              <div className="row">
+                <button className={`primary${saved ? ' done' : ''}`} onClick={handleSave}>
+                  {saved ? <Check size={15} /> : <Bookmark size={15} />}
+                  {saved ? 'Guardado para comparar' : 'Guardar para comparar'}
+                </button>
                 {analysis.googleMapsTransitUrl && (
                   <a
+                    className="secondary"
                     href={analysis.googleMapsTransitUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{
-                      display: 'block',
-                      textAlign: 'center',
-                      padding: '7px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      background: '#fff',
-                      color: '#0f172a',
-                      textDecoration: 'none',
-                      fontWeight: 600,
-                      fontSize: '12px',
-                    }}
+                    title="Ver la ruta paso a paso en Google Maps"
                   >
-                    Ver ruta paso a paso en Google Maps ↗
+                    Maps <ExternalLink size={13} />
                   </a>
                 )}
               </div>
-            )}
-
-            {/* Guardar */}
-            <button
-              onClick={handleSave}
-              style={{
-                width: '100%',
-                padding: '8px',
-                borderRadius: '8px',
-                border: '1px solid #0f172a',
-                background: saved ? '#f1f5f9' : '#0f172a',
-                color: saved ? '#0f172a' : '#ffffff',
-                fontWeight: 600,
-                fontSize: '12px',
-                cursor: 'pointer',
-              }}
-            >
-              {saved ? '✓ Guardado en comparativa' : '+ Guardar en mi lista comparativa'}
-            </button>
-
-            {stay.platform === 'airbnb' && (
-              <a
-                href={buildBookingSearchUrl({
-                  cityName: city?.name || stay.name,
-                  lat: stay.lat,
-                  lng: stay.lng,
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'block',
-                  textAlign: 'center',
-                  padding: '7px',
-                  borderRadius: '8px',
-                  background: '#eff6ff',
-                  color: '#1d4ed8',
-                  textDecoration: 'none',
-                  fontWeight: 600,
-                  fontSize: '12px',
-                }}
-              >
-                Ver hoteles cerca de esta parada en Booking →
-              </a>
-            )}
-          </div>
+              {stay.platform === 'airbnb' && (
+                <a
+                  className="text-link"
+                  href={buildBookingSearchUrl({
+                    cityName: city?.name || stay.name,
+                    lat: stay.lat,
+                    lng: stay.lng,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ver hoteles en esta zona en Booking
+                </a>
+              )}
+            </div>
+          </>
         )}
       </div>
-    </div>
+    </>
   );
 };

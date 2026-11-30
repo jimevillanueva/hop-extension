@@ -5,6 +5,7 @@ import {
   NearbyStats,
   walkMinutesFromMeters,
 } from '../lib/locationVerdict';
+import { createLoadingBadge, createResultBadge, createRetryBadge, SaveOutcome } from './searchBadgeView';
 import { queryOverpass } from '../lib/overpassClient';
 import { detectCityByCoords, loadTripPreferences } from '../lib/tripPreferences';
 import { ArrivalHub, CityConfig } from '../types';
@@ -505,29 +506,11 @@ export async function injectSearchResultsBadges() {
     const prefs = await loadTripPreferences();
 
     const appendRetryBadge = (card: Element) => {
-      const retryBadge = document.createElement('button');
-      retryBadge.className = 'hop-result-badge';
-      retryBadge.textContent = '↻ Hop: reintentar mapa de paradas';
-      retryBadge.style.cssText = `
-        display: inline-flex;
-        align-items: center;
-        margin-top: 6px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 600;
-        cursor: pointer;
-      `;
-      retryBadge.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      const retryBadge = createRetryBadge(() => {
         failedCells.clear();
         clearSearchBadges();
         injectSearchResultsBadges();
-      };
+      });
       getAddressContainer(card)?.appendChild(retryBadge);
     };
 
@@ -596,77 +579,7 @@ export async function injectSearchResultsBadges() {
           nearbyStats,
         });
 
-        const badge = document.createElement('div');
-        badge.className = 'hop-result-badge';
-        badge.title = badgeInfo.subtext
-          ? `${badgeInfo.text} · ${badgeInfo.subtext}`
-          : badgeInfo.text;
-        badge.style.cssText = `
-          display: inline-flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 6px;
-          margin-top: 6px;
-          padding: 5px 9px;
-          border-radius: 8px;
-          border: 1px solid ${badgeInfo.border};
-          font-size: 11px;
-          font-weight: 600;
-          font-family: system-ui, -apple-system, sans-serif;
-          background: ${badgeInfo.bg};
-          color: ${badgeInfo.color};
-          max-width: 100%;
-        `;
-
-        const dot = document.createElement('span');
-        dot.style.cssText = `
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: ${badgeInfo.dot};
-          flex-shrink: 0;
-        `;
-        badge.appendChild(dot);
-
-        const textSpan = document.createElement('span');
-        textSpan.textContent = badgeInfo.text;
-        badge.appendChild(textSpan);
-
-        const luggagePill = document.createElement('span');
-        luggagePill.textContent = badgeInfo.luggageIcon;
-        luggagePill.style.cssText = `
-          font-size: 10px;
-          padding: 1px 5px;
-          border-radius: 4px;
-          background: rgba(255,255,255,0.75);
-        `;
-        badge.appendChild(luggagePill);
-
-        if (badgeInfo.subtext) {
-          const subSpan = document.createElement('span');
-          subSpan.textContent = `· ${badgeInfo.subtext}`;
-          subSpan.style.cssText = 'font-weight: 500; opacity: 0.9;';
-          badge.appendChild(subSpan);
-        }
-
-        const saveBtn = document.createElement('button');
-        saveBtn.textContent = '+ Guardar';
-        saveBtn.style.cssText = `
-          border: none;
-          background: #0f172a;
-          color: #fff;
-          border-radius: 5px;
-          padding: 2px 7px;
-          font-size: 10px;
-          font-weight: 600;
-          cursor: pointer;
-          margin-left: 2px;
-        `;
-
-        saveBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-
+        const saveStay = (): Promise<SaveOutcome> => {
           const rawTitle =
             card.querySelector('[data-testid="title"], [data-testid="listing-card-title"]')?.textContent || '';
           const title = cleanTitleText(rawTitle) || (isAirbnb ? 'Alojamiento Airbnb' : 'Alojamiento Booking');
@@ -726,22 +639,19 @@ export async function injectSearchResultsBadges() {
             analysis,
           };
 
-          chrome.storage.local.get(['savedStays'], (res) => {
-            const current = (res.savedStays as { url: string }[] | undefined) || [];
-            if (!current.some((s) => s.url === newItem.url)) {
-              chrome.storage.local.set({ savedStays: [...current, newItem] }, () => {
-                saveBtn.textContent = '✓ Guardado';
-                saveBtn.style.background = '#16a34a';
-              });
-            } else {
-              saveBtn.textContent = '✓ Ya estaba';
-            }
+          return new Promise<SaveOutcome>((resolve) => {
+            chrome.storage.local.get(['savedStays'], (res) => {
+              const current = (res.savedStays as { url: string }[] | undefined) || [];
+              if (current.some((s) => s.url === newItem.url)) {
+                resolve('already');
+                return;
+              }
+              chrome.storage.local.set({ savedStays: [...current, newItem] }, () => resolve('saved'));
+            });
           });
         };
 
-        badge.appendChild(saveBtn);
-
-        getAddressContainer(card)?.appendChild(badge);
+        getAddressContainer(card)?.appendChild(createResultBadge(badgeInfo, saveStay));
       }
     };
 
@@ -750,22 +660,7 @@ export async function injectSearchResultsBadges() {
     // Mostrar feedback instantáneo mientras se consultan las paradas
     for (const { card } of cardCoords) {
       if (!card.isConnected || card.querySelector('.hop-result-badge')) continue;
-      const loadingPill = document.createElement('div');
-      loadingPill.className = 'hop-result-badge hop-loading-badge';
-      loadingPill.textContent = '🚇 Hop: buscando paradas...';
-      loadingPill.style.cssText = `
-        display: inline-flex;
-        align-items: center;
-        margin-top: 6px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        border: 1px solid #e2e8f0;
-        background: #f8fafc;
-        color: #64748b;
-        font-size: 11px;
-        font-weight: 600;
-        font-family: system-ui, -apple-system, sans-serif;
-      `;
+      const loadingPill = createLoadingBadge();
       getAddressContainer(card)?.appendChild(loadingPill);
       loadingPills.push(loadingPill);
     }

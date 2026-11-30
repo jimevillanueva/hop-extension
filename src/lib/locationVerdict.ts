@@ -7,6 +7,7 @@ import {
   TransitAnalysis,
   VerdictLevel,
 } from '../types';
+import { VERDICT_TONE } from './theme';
 
 export type StopKind = 'metro' | 'train' | 'tram' | 'bus';
 
@@ -28,27 +29,9 @@ export const VERDICT_STYLE: Record<
   VerdictLevel,
   { bg: string; border: string; text: string; dot: string; headline: string }
 > = {
-  easy: {
-    bg: '#dcfce7',
-    border: '#86efac',
-    text: '#166534',
-    dot: '#16a34a',
-    headline: 'Bien ubicado',
-  },
-  ok: {
-    bg: '#fef9c3',
-    border: '#fde047',
-    text: '#854d0e',
-    dot: '#eab308',
-    headline: 'Aceptable',
-  },
-  hard: {
-    bg: '#fee2e2',
-    border: '#fca5a5',
-    text: '#991b1b',
-    dot: '#dc2626',
-    headline: 'Complicado',
-  },
+  easy: { ...VERDICT_TONE.easy, headline: 'Bien conectado' },
+  ok: { ...VERDICT_TONE.ok, headline: 'Conexión regular' },
+  hard: { ...VERDICT_TONE.hard, headline: 'Mal conectado' },
 };
 
 export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -796,6 +779,32 @@ export function composeAnalysis(input: {
   };
 }
 
+/** Datos ya resueltos que necesita el badge de la lista de resultados (sin HTML ni emojis). */
+export interface SearchBadgeInfo {
+  level: VerdictLevel;
+  headline: string;
+  stop: {
+    kind: StopKind | 'none';
+    name: string;
+    walkMinutes: number;
+    distanceMeters: number;
+  };
+  route?: {
+    mode: RoutePlan['mode'];
+    totalMinutes: number;
+    cost: string;
+    summary: string;
+    hubName: string;
+    hubType: ArrivalHub['type'];
+    isNightFallback: boolean;
+  };
+  withLuggage: boolean;
+  luggageScore: TransitAnalysis['luggageScore'];
+  luggageNote: string;
+  nightAlert: boolean;
+  scheduleNote?: string;
+}
+
 export function describeSearchBadge(input: {
   railMeters: number | null;
   busMeters: number | null;
@@ -808,17 +817,7 @@ export function describeSearchBadge(input: {
   departureMinutes?: number;
   withLuggage?: boolean;
   nearbyStats?: NearbyStats;
-}): {
-  level: VerdictLevel;
-  text: string;
-  subtext: string;
-  bg: string;
-  border: string;
-  color: string;
-  dot: string;
-  luggageIcon: string;
-  nightAlert: boolean;
-} {
+}): SearchBadgeInfo {
   const rail: LastMile | null =
     input.railMeters != null
       ? {
@@ -852,31 +851,39 @@ export function describeSearchBadge(input: {
   });
 
   const level = analysis.verdict?.level ?? 'ok';
-  const style = VERDICT_STYLE[level];
   const last = chooseLastMile(rail, bus);
-  const stopIcon =
-    last.kind === 'bus' ? '🚌' : last.kind === 'train' ? '🚆' : last.kind === 'tram' ? '🚊' : '🚇';
-  const where =
-    last.kind === 'none' ? 'Lejos de metro y bus' : `${stopIcon} ${last.walkMinutes} min a ${last.name}`;
-  const nightAlert = Boolean(
-    analysis.scheduleStatus &&
-      (!analysis.scheduleStatus.arrivalOpen || !analysis.scheduleStatus.departureOpen)
-  );
-  const luggageIcon =
-    analysis.luggageScore === 'green' ? '🧳✓' : analysis.luggageScore === 'yellow' ? '🧳!' : '🧳✕';
-  const routePart = input.hub
-    ? `${routeIcon(analysis.recommendedRoute.mode)} ~${analysis.recommendedRoute.totalMinutes}m · ${analysis.recommendedRoute.cost}`
-    : '';
+  const schedule = analysis.scheduleStatus;
+  const nightAlert = Boolean(schedule && (!schedule.arrivalOpen || !schedule.departureOpen));
+  const route = analysis.recommendedRoute;
 
   return {
     level,
-    text: `${style.headline} · ${where}`,
-    subtext: [routePart, nightAlert ? '🌙 Horario nocturno' : ''].filter(Boolean).join(' · '),
-    bg: style.bg,
-    border: style.border,
-    color: style.text,
-    dot: style.dot,
-    luggageIcon,
+    headline: VERDICT_STYLE[level].headline,
+    stop: {
+      kind: last.kind,
+      name: last.name,
+      walkMinutes: last.walkMinutes,
+      distanceMeters: last.distanceMeters,
+    },
+    route: input.hub
+      ? {
+          mode: route.mode,
+          totalMinutes: route.totalMinutes,
+          cost: route.cost,
+          summary: route.summary,
+          hubName: input.hub.name,
+          hubType: input.hub.type,
+          isNightFallback: route.isNightFallback,
+        }
+      : undefined,
+    withLuggage: input.withLuggage ?? true,
+    luggageScore: analysis.luggageScore,
+    luggageNote: analysis.luggageNote,
     nightAlert,
+    scheduleNote: schedule
+      ? [!schedule.arrivalOpen ? schedule.arrivalText : '', !schedule.departureOpen ? schedule.departureText : '']
+          .filter(Boolean)
+          .join(' ')
+      : undefined,
   };
 }
