@@ -16,7 +16,6 @@ const PRIMARY_ENDPOINTS = [
 ];
 
 const SECONDARY_ENDPOINTS = [
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
 

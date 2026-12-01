@@ -2,7 +2,13 @@
   "manifest_version": 3,
   "name": "Hop - Conectividad y Transporte para Alojamientos",
   "version": "0.2.0",
-  "description": "Descubrí al instante si tu hospedaje está bien ubicado: metro/bus cercano, ruta más barata y directa desde el aeropuerto/terminal, practicidad con valijas y horarios nocturnos.",
+  "description": "Mirá en Booking y Airbnb qué tan fácil es llegar a cada alojamiento en transporte público desde el aeropuerto o la terminal.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": ["storage"],
   "host_permissions": [
     "https://*.booking.com/*",
@@ -18,11 +24,15 @@
     "https://*.airbnb.com.mx/*",
     "https://overpass-api.de/*",
     "https://overpass.private.coffee/*",
-    "https://overpass.kumi.systems/*",
-    "https://maps.mail.ru/*"
+    "https://overpass.kumi.systems/*"
   ],
   "action": {
     "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    },
     "default_title": "Hop - Buscador y Comparador"
   },
   "background": {
